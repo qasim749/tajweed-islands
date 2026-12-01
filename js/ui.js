@@ -237,12 +237,14 @@
     });
   };
 
+  UI.PETS = [['cat', '🐱'], ['parrot', '🦜'], ['chick', '🐥'], ['dove', '🕊️'], ['sheep', '🐑'], ['lion', '🦁'], ['bear', '🐻']];
+
   UI.petSelect = function () {
     return new Promise(function (res) {
       var choice = null;
       var next = el('button', { class: 'btn big', disabled: true, onclick: function () { UI.closePanel(); res(choice); } }, TI.t('next') + ' →');
       var cards = el('div', { class: 'cards' });
-      [['cat', '🐱'], ['parrot', '🦜'], ['chick', '🐥'], ['dove', '🕊️']].forEach(function (p) {
+      UI.PETS.forEach(function (p) {
         var card = el('button', { class: 'card', onclick: function () {
           choice = p[0];
           Array.prototype.forEach.call(cards.children, function (x) { x.classList.remove('sel'); });
@@ -252,6 +254,23 @@
         cards.append(card);
       });
       UI.openPanel(el('h2', null, '🐾 ' + TI.t('choosePet')), el('p', { class: 'sub' }, 'Your pet will follow you everywhere, even onto the ferry!'), cards, el('div', { class: 'nav' }, next));
+    });
+  };
+
+  UI.difficultySelect = function () {
+    return new Promise(function (res) {
+      var choice = null;
+      var next = el('button', { class: 'btn big', disabled: true, onclick: function () { UI.closePanel(); res(choice); } }, TI.t('next') + ' →');
+      var cards = el('div', { class: 'cards' });
+      [['easy', '🙂', 'Easy', 'Take your time. No timer.'], ['hard', '🔥', 'Hard', 'Classmates join your exams, and you have 1 minute per question!']].forEach(function (d) {
+        var card = el('button', { class: 'card diff', onclick: function () {
+          choice = d[0];
+          Array.prototype.forEach.call(cards.children, function (x) { x.classList.remove('sel'); });
+          card.classList.add('sel'); next.disabled = false;
+        } }, el('span', { class: 'emoji' }, d[1]), el('b', null, d[2]), el('small', null, d[3]));
+        cards.append(card);
+      });
+      UI.openPanel(el('h2', null, '🎚️ Choose your difficulty'), el('p', { class: 'sub' }, 'You can change it any time in ⚙️ Settings.'), cards, el('div', { class: 'nav' }, next));
     });
   };
 
@@ -385,6 +404,32 @@
      First pass: answers are never shown, the exam just carries on.
      Retry: each mistake gets ONE more try with no hints, and the answer is never revealed.
      Ms. Afra explains a question only after you get it right yourself. */
+  /* Hard mode: a countdown bar for each question */
+  function makeTimer(seconds, onEnd) {
+    var fill = el('div', { class: 'timer-fill' }), txt = el('span', { class: 'timer-txt' });
+    var box = el('div', { class: 'timer' }, fill, txt), start = performance.now(), iv = null;
+    function tick() {
+      var left = Math.max(0, seconds - (performance.now() - start) / 1000);
+      fill.style.width = (left / seconds * 100) + '%';
+      fill.classList.toggle('low', left < 10);
+      txt.textContent = '⏱️ ' + Math.ceil(left) + 's';
+      if (left <= 0) { stop(); onEnd(); }
+    }
+    function stop() { clearInterval(iv); iv = null; }
+    iv = setInterval(tick, 200); tick();
+    return { el: box, stop: stop };
+  }
+
+  /* Hard mode: classmates who sit the exam with you */
+  var CLASSMATES = [['Yusuf', '👦'], ['Maryam', '👧'], ['Bilal', '👦🏽'], ['Aisha', '👧🏽'], ['Zayd', '👦🏻'], ['Khadijah', '👧🏻'], ['Hamza', '👦🏾'], ['Fatimah', '👧🏾'], ['Ibrahim', '👦🏼'], ['Sumayyah', '👧🏼']];
+  function pickClassmates(n) {
+    return shuffled(CLASSMATES.length).slice(0, n).map(function (i) { return { name: CLASSMATES[i][0], icon: CLASSMATES[i][1], stars: 0 }; });
+  }
+  function matesStrip(mates) {
+    return el('div', { class: 'mates' }, el('span', { class: 'mates-l' }, '🪑 Classmates:'),
+      mates.map(function (m) { return el('span', { class: 'mate' }, m.icon + ' ' + m.name + (m.stars ? ' ⭐' + m.stars : '')); }));
+  }
+
   function askQuestion(q, ctx) {
     return new Promise(function (resolve) {
       if (q.type === 'record') { askRecord(q, ctx, resolve); return; }
@@ -392,6 +437,29 @@
       var order = shuffled(q.options.length);
       var fb = el('div', { class: 'feedback' });
       var nodes = [header(ctx.title, ctx.label)];
+      var timer = null, strip = null;
+      if (ctx.hard) {
+        // 1 minute to answer, or a classmate answers first (right half the time)
+        var done = resolve;
+        resolve = function (v) { if (timer) timer.stop(); done(v); };
+        strip = matesStrip(ctx.mates);
+        timer = makeTimer(60, function () {
+          if (locked) return;
+          locked = true;
+          var mate = ctx.mates[Math.floor(Math.random() * ctx.mates.length)], right = Math.random() < 0.5;
+          if (right) mate.stars++;
+          var fresh = matesStrip(ctx.mates); strip.replaceWith(fresh); strip = fresh;
+          fb.textContent = '⏰ Time\'s up! ' + mate.icon + ' ' + mate.name + ' answered first, and ' + (right ? 'got it right ✅' : 'got it wrong ❌') + '.';
+          fb.className = 'feedback soft';
+          if (ctx.review) {
+            // the last chance has gone, so now show the right answer
+            btns[q.answer].classList.add('right');
+            if (q.explain) fb.after(afraNote(q.explain));
+            grid.parentNode.append(el('div', { class: 'nav' }, el('button', { class: 'btn', onclick: function () { resolve(false); } }, TI.t('next') + ' →')));
+          } else setTimeout(function () { resolve(false); }, 2600);
+        });
+        nodes.push(strip, timer.el);
+      }
       nodes.push(el('div', { class: 'q-prompt' }, q.prompt));
       if (q.arabic) nodes.push(el('div', { class: 'q-arabic quran', dir: 'rtl', html: TI.colorize(q.arabic) }));
       if (q.audio) nodes.push(audioBtn(q.audio));
@@ -401,6 +469,7 @@
         var b = el('button', { class: 'opt' + (isAr ? ' quran' : ''), dir: isAr ? 'rtl' : 'auto', html: TI.colorize(q.options[oi]) });
         b.addEventListener('click', function () {
           if (locked) return;
+          if (timer) timer.stop();
           if (oi === q.answer) {
             // right answer: Ms. Afra explains why, so you learn
             locked = true;
@@ -530,10 +599,25 @@
   UI.runQuiz = function (questions, opts) {
     opts = opts || {};
     var title = opts.title || TI.t('challenge');
+    var hard = opts.hard != null ? opts.hard : (TI.Save.data && TI.Save.data.difficulty === 'hard');
+    var mates = hard ? pickClassmates(3) : null;
+    var progress = opts.onProgress || function () {};
+    // everyone gets their own order: the written questions are shuffled, listening and recording stay at the end
+    var written = questions.filter(function (q) { return q.type !== 'listen' && q.type !== 'record'; });
+    var spoken = questions.filter(function (q) { return q.type === 'listen' || q.type === 'record'; });
+    questions = shuffled(written.length).map(function (i) { return written[i]; }).concat(spoken);
     return (async function () {
       var mistakes = [], correct = 0, fixed = 0;
+      if (hard) {
+        await message([
+          el('div', { class: 'logo' }, '🔥'),
+          el('h2', null, 'Hard Mode'),
+          el('p', { class: 'sub' }, 'Your classmates ' + mates.map(function (m) { return m.icon + ' ' + m.name; }).join(', ') + ' are taking this exam with you. You have 1 minute for each question. If time runs out, a classmate answers first, and it counts as a miss for you!')
+        ], 'Bismillah →');
+      }
       for (var i = 0; i < questions.length; i++) {
-        var ok = await askQuestion(questions[i], { title: title, label: (i + 1) + ' / ' + questions.length, review: false });
+        progress(i, questions.length, false);
+        var ok = await askQuestion(questions[i], { title: title, label: (i + 1) + ' / ' + questions.length, review: false, hard: hard, mates: mates });
         if (ok) correct++; else mistakes.push(questions[i]);
       }
       if (opts.review && mistakes.length) {
@@ -543,11 +627,12 @@
           el('p', { class: 'sub' }, mistakes.length + (mistakes.length === 1 ? ' question was' : ' questions were') + ' not right. You get one more try at each one, with no hints. Think carefully!')
         ], 'Bismillah →');
         for (var j = 0; j < mistakes.length; j++) {
-          if (await askQuestion(mistakes[j], { title: '🔁 Second Try', label: (j + 1) + ' / ' + mistakes.length, review: true })) fixed++;
+          if (await askQuestion(mistakes[j], { title: '🔁 Second Try', label: (j + 1) + ' / ' + mistakes.length, review: true, hard: hard, mates: mates })) fixed++;
         }
       }
       var total = questions.length, score = correct + fixed;
       var need = Math.ceil(total * (opts.pass || 0));
+      progress(total, total, true);
       UI.closePanel();
       return { correct: correct, fixed: fixed, score: score, total: total, need: need, passed: score >= need, mistakes: mistakes.length };
     })();
@@ -591,17 +676,36 @@
       s.sound = !s.sound; soundBtn.textContent = s.sound ? TI.t('on') : TI.t('off');
       soundBtn.className = 'btn' + (s.sound ? '' : ' secondary'); h.onSound(s.sound);
     } }, s.sound ? TI.t('on') : TI.t('off'));
-    return message([
-      el('h2', null, '⚙️ ' + TI.t('settings')),
+    // two tabs: General and Multiplayer
+    var general = el('div', { class: 'tab-body' }), multi = el('div', { class: 'tab-body hidden' });
+    var tGen = el('button', { class: 'tab sel', onclick: function () { show(0); } }, '⚙️ General');
+    var tMp = el('button', { class: 'tab', onclick: function () { show(1); } }, '🌐 Multiplayer');
+    var mpBuilt = false;
+    function show(i) {
+      tGen.classList.toggle('sel', i === 0); tMp.classList.toggle('sel', i === 1);
+      general.classList.toggle('hidden', i !== 0); multi.classList.toggle('hidden', i !== 1);
+      if (i === 1 && !mpBuilt && TI.MP) { mpBuilt = true; multi.append(TI.MP.buildTab()); }
+    }
+    var d = TI.Save.data.difficulty || 'easy';
+    append(general, [
+      el('div', { class: 'set-row' }, el('span', null, '🎚️ Difficulty'),
+        select([['easy', '🙂 Easy: no timer'], ['hard', '🔥 Hard: classmates & 1-minute timer']], d, h.onDifficulty)),
       el('div', { class: 'set-row' }, el('span', null, '🔊 ' + TI.t('sound')), soundBtn),
       el('div', { class: 'set-row' }, el('span', null, '🌍 ' + TI.t('language')),
         select(TI.LANGS.map(function (L) { return [L.code, L.name]; }), TI.lang, h.onLang)),
+      el('div', { class: 'set-row' }, el('span', null, '🐾 Pet'),
+        select(UI.PETS.map(function (p) { return [p[0], p[1] + ' ' + TI.t(p[0])]; }), TI.Save.data.pet || 'cat', h.onPet)),
       el('div', { class: 'set-row' }, el('span', null, '🎙️ Reciter'),
         select([['Husary_128kbps', 'Sheikh Mahmoud Khalil Al-Husary'], ['Alafasy_128kbps', 'Sheikh Mishary Alafasy']], s.reciter, h.onReciter)),
       el('div', { class: 'set-row' }, el('span', null, '✍️ ' + TI.t('script')),
         select([['uthmani', 'Uthmani'], ['indopak', 'IndoPak (coming soon)', true]], s.script, function () {})),
       el('div', { class: 'set-row' }, el('span', null, '🗑️ ' + TI.t('newGame')),
         el('button', { class: 'btn secondary', onclick: h.onNewGame }, 'Erase & restart'))
-    ], TI.t('close')).then(function () { UI.closePanel(); });
+    ]);
+    return message([
+      el('h2', null, '⚙️ ' + TI.t('settings')),
+      el('div', { class: 'tabs' }, tGen, tMp),
+      general, multi
+    ], TI.t('close')).then(function () { UI.closePanel(); if (TI.MP) TI.MP.closeTab(); });
   };
 })();

@@ -14,7 +14,7 @@
 
 <!-- HUD -->
 <div id="hud" class="hidden">
-  <div class="hud-box" id="hud-info"><span id="hud-clock">07:00</span><span id="hud-weather">☀️</span><span id="hud-place"></span></div>
+  <div class="hud-box" id="hud-info"><span id="hud-clock">07:00</span><span id="hud-weather">☀️</span><span id="hud-place"></span><span id="hud-mp"></span></div>
   <div class="hud-box" id="hud-ticket"></div>
   <div id="hud-buttons">
     <button class="hud-btn" id="btn-notebook" title="Notebook">📓</button>
@@ -45,6 +45,9 @@
 <!-- Panels (menus, lessons, challenges) -->
 <div id="screen" class="hidden"><div id="panel"></div></div>
 
+<!-- Multiplayer: friends' progress when you take an exam together -->
+<div id="mp-exam" class="hidden"></div>
+
 <div id="fade"></div>
 <div id="toast"></div>
 <div id="loading">🏝️ Loading Tajweed Islands…</div>
@@ -59,6 +62,9 @@
 <script src="js/world.js"></script>
 <script src="js/input.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/net.js"></script>
+<script src="js/multiplayer.js"></script>
 <script src="js/main.js"></script>
 <script>
   window.addEventListener('load', function () {

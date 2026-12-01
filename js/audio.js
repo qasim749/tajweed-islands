@@ -287,6 +287,21 @@
     o.start(t); o.stop(t + 1.5);
   };
 
+  /* An animal voice: a pitch path [[time, Hz], …], softened by a filter, with an optional bleat wobble */
+  function voice(t, type, path, dur, ftype, fhz, vol, wobble) {
+    var c = A.ctx, o = c.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(path[0][1], t);
+    for (var i = 1; i < path.length; i++) o.frequency.linearRampToValueAtTime(path[i][1], t + path[i][0]);
+    var f = c.createBiquadFilter(); f.type = ftype; f.frequency.value = fhz; f.Q.value = 1.2;
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    if (wobble) {
+      var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = wobble; lg.gain.value = vol * 0.6;
+      lfo.connect(lg); lg.connect(g.gain); lfo.start(t); lfo.stop(t + dur + 0.05);
+    }
+    o.connect(f); f.connect(g); g.connect(A.master); o.start(t); o.stop(t + dur + 0.05);
+  }
+
   A.petSound = function (kind) {
     if (!A.ctx) return;
     var c = A.ctx, t = c.currentTime, pan = panner(0);
@@ -301,6 +316,13 @@
       o.connect(f); f.connect(g); g.connect(A.master); o.start(t); o.stop(t + 0.7);
     } else if (kind === 'chick') {
       for (var i = 0; i < 3; i++) note(t + i * 0.16, 3400, 2600, 0.1, 0.04, pan, 0);
+    } else if (kind === 'sheep') {
+      voice(t, 'sawtooth', [[0, 330], [0.08, 360], [0.65, 300]], 0.65, 'bandpass', 1100, 0.06, 8);     // baa-aa-aa (with a wobble)
+    } else if (kind === 'lion') {
+      voice(t, 'sawtooth', [[0, 210], [0.15, 320], [0.55, 170]], 0.6, 'lowpass', 900, 0.08, 0);         // a tiny roar
+    } else if (kind === 'bear') {
+      voice(t, 'sawtooth', [[0, 150], [0.2, 120]], 0.3, 'lowpass', 500, 0.09, 0);                       // a grumbly huff…
+      voice(t + 0.35, 'sawtooth', [[0, 170], [0.25, 130]], 0.35, 'lowpass', 500, 0.08, 0);              // …and another
     } else if (kind === 'parrot') {
       note(t, 1800, 2600, 0.12, 0.04, pan, 25);
       note(t + 0.16, 2400, 1500, 0.16, 0.04, pan, 25);

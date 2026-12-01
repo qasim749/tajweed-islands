@@ -31,12 +31,17 @@
     var choice = await UI.titleScreen(S.exists());
     if (choice === 'continue') {
       S.load();
+      if (!S.data.username) S.data.username = await TI.MP.usernameScreen();
     } else {
+      var keepId = S.data && S.data.netId;   // keep your multiplayer id, so you can reuse your username
       S.reset();
+      S.data.netId = keepId || null;
+      S.data.username = await TI.MP.usernameScreen();
       var c = await UI.characterSelect();
       S.data.character = c.character;
       S.data.skin = c.skin;
       S.data.pet = await UI.petSelect();
+      S.data.difficulty = await UI.difficultySelect();
     }
     S.data.lang = code;
     beginGame();
@@ -53,7 +58,23 @@
     S.save();
     updateHud();
     if (!S.data.introDone) setTimeout(function () { runAction(intro); }, 700);
+    TI.MP.start();
   }
+
+  /* What multiplayer needs to know about (and do in) the game */
+  G.me = function () { return { player: player, pet: pet, ride: rideDol }; };
+  G.canPopup = function () { return G.started && G.mode === 'walk' && !UI.busy() && !actionLock; };
+  G.run = function (fn) { runAction(fn); };
+  G.examNow = function (id) { return islandChallenge(id); };
+  G.islandAllowed = function (id) { return islandAllowed(id); };
+  G.goTo = async function (id) {
+    await UI.fade(true);
+    G.ride = null; G.mode = 'walk';
+    placeAt(id);
+    if (S.data.visited.indexOf(id) < 0) S.data.visited.push(id);
+    S.save(); snapCamera();
+    await UI.fade(false);
+  };
 
   function buildActors() {
     captain = M.person('captain');
@@ -226,6 +247,8 @@
     if (G.cowHop > 0) { G.cowHop -= dt; cow.position.y = 1.0 + Math.sin((0.5 - G.cowHop) / 0.5 * Math.PI) * 0.25; }
     else cow.position.y = 1.0;
     if (pet) updatePet(dt);
+    if (G.hearts.length) updateHearts(dt);
+    if (G.started) TI.MP.update(dt);
 
     hudT -= dt;
     if (hudT <= 0 && G.started) { updateHud(); hudT = 0.5; }
@@ -660,7 +683,9 @@
   async function islandChallenge(id) {
     var island = C.ISLANDS[id], nextId = C.nextIsland(id), nextName = nextId ? C.islandName(nextId) : null;
     await UI.say('afra', 'Time for the ' + island.title + ' exam! When you get one right, I will explain it so you learn. If you make a mistake, keep going. At the end you get one more try at each mistake, and if it is still wrong, I will show you the right answer and explain it. You need ' + Math.ceil(island.challenge.length * 0.8) + ' out of ' + island.challenge.length + ' to earn your ticket.');
-    var res = await UI.runQuiz(island.challenge, { title: '🎟️ ' + island.title + ' Exam', review: true, pass: 0.8 });
+    TI.MP.examEvent('start', id, 0, island.challenge.length);
+    var res = await UI.runQuiz(island.challenge, { title: '🎟️ ' + island.title + ' Exam', review: true, pass: 0.8,
+      onProgress: function (i, total, finished) { TI.MP.examEvent(finished ? 'done' : 'progress', id, i, total); } });
     if (!res.passed) {
       await UI.say('afra', 'You scored ' + res.score + ' out of ' + res.total + '. You need ' + res.need + ' to pass. That\'s okay, every scholar studied many times! Read the lessons again, then come back and retake the exam whenever you are ready.');
       return;
@@ -690,7 +715,39 @@
   }
 
   function patCow() { A.moo(); G.cowHop = 0.5; UI.toast('🐄 Mooo!'); }
-  function patPet() { A.petSound(S.data.pet); G.petHop = 0.6; UI.toast('💕'); }
+  function patPet() {
+    A.petSound(S.data.pet); G.petHop = 0.6; UI.toast('💕');
+    // a few little hearts float up from your pet
+    for (var i = 0; i < 3; i++) {
+      var h = M.label(['💕', '💖', '💗'][i], { h: 0.35, bg: 'rgba(0,0,0,0)' });
+      h.position.copy(pet.position).add(V((i - 1) * 0.25, 0.6, 0));
+      W.scene.add(h);
+      G.hearts.push({ obj: h, t: -i * 0.18 });
+    }
+  }
+  G.hearts = [];
+  function updateHearts(dt) {
+    G.hearts = G.hearts.filter(function (h) {
+      h.t += dt;
+      if (h.t < 0) { h.obj.visible = false; return true; }
+      h.obj.visible = true;
+      h.obj.position.y += dt * 0.8;
+      h.obj.position.x += Math.sin(h.t * 6) * dt * 0.3;
+      if (h.obj.material) h.obj.material.opacity = Math.max(0, 1 - h.t / 1.4);
+      if (h.t > 1.4) { W.scene.remove(h.obj); h.obj.material.map.dispose(); h.obj.material.dispose(); return false; }
+      return true;
+    });
+  }
+
+  /* Swap to a different pet (from Settings) without restarting */
+  function swapPet(kind) {
+    S.data.pet = kind;
+    var old = pet;
+    pet = M.pet(kind);
+    W.scene.add(pet);
+    if (old) { pet.position.copy(old.position); pet.rotation.copy(old.rotation); W.scene.remove(old); }
+    A.petSound(kind); G.petHop = 0.6;
+  }
 
   function openNotebook() {
     var lessons = S.data.notebook.map(C.findLesson).filter(Boolean);
@@ -702,6 +759,8 @@
       onSound: function (v) { A.setEnabled(v); S.save(); },
       onLang: function (code) { TI.setLang(code); S.data.lang = code; S.save(); updateHud(); },
       onReciter: function (r) { S.data.settings.reciter = r; S.save(); },
+      onPet: function (kind) { swapPet(kind); S.save(); },
+      onDifficulty: function (d) { S.data.difficulty = d; S.save(); UI.toast(d === 'hard' ? '🔥 Hard mode: classmates and a 1-minute timer!' : '🙂 Easy mode: take your time.'); },
       onNewGame: function () {
         if (!confirm('Erase your progress and start a new game?')) return;
         G.started = false;

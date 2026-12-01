@@ -380,6 +380,8 @@
         w.add(M.mesh(G.ell(0.035, 0.06, 0.09), 0xf5c518, 0.01 * s, 0, 0, FLUFF));
         g.add(w); ud.wings.push(w);
       });
+    } else if (kind === 'sheep' || kind === 'lion' || kind === 'bear') {
+      buildFourLegs(g, ud, kind);
     } else {
       // parrot or dove: flying birds
       var parrot = kind === 'parrot', FEATHER = { rough: 0.7, bump: 'grain', bumpScale: 0.01 };
@@ -398,6 +400,78 @@
     g.userData = ud;
     return g;
   };
+
+  /* Sheep, lion cub and bear cub share one four-legged body plan, with their own fur, faces and tails */
+  function buildFourLegs(g, ud, kind) {
+    var FUR = { rough: 0.95, bump: 'grain', bumpScale: 0.02 };
+    var P = {
+      sheep: { body: 0xf4f1ea, face: 0x3d3a38, leg: 0x3d3a38, belly: 0xe8e3d8, size: 1.05 },
+      lion: { body: 0xd9a45b, face: 0xe0b06c, leg: 0xd9a45b, belly: 0xf3dcb0, size: 1.0, mane: 0xa8642a },
+      bear: { body: 0x7b5134, face: 0x7b5134, leg: 0x6a452c, belly: 0xa77b55, size: 1.12, muzzle: 0xc89f74 }
+    }[kind];
+    var k = P.size, eyeY = 0.025;
+
+    // body: woolly puffs for the sheep, a smooth round body for the cubs
+    if (kind === 'sheep') {
+      var WOOL = { rough: 1, bump: 'lumps', bumpScale: 0.04 };
+      var fleece = M.mesh(lumpy(0.16 * k, 0.22, 3, 20), P.body, 0, 0.3, 0, WOOL);
+      fleece.scale.set(1, 0.9, 1.5); g.add(fleece);
+      for (var w = 0; w < 6; w++) {
+        var wa = w / 6 * Math.PI * 2;
+        g.add(M.mesh(G.sph(0.08 * k, 14, 10), P.body, Math.cos(wa) * 0.11, 0.33 + Math.sin(wa * 2) * 0.03, Math.sin(wa) * 0.17, WOOL));
+      }
+    } else {
+      g.add(M.mesh(G.ell(0.15 * k, 0.14 * k, 0.24 * k), P.body, 0, 0.28, 0, FUR));
+      g.add(M.mesh(G.ell(0.11 * k, 0.09 * k, 0.18 * k), P.belly, 0, 0.22, 0.02, FUR));
+    }
+
+    var head = group(); head.position.set(0, 0.42 * k, 0.24 * k); g.add(head);
+    if (kind === 'sheep') {
+      head.add(M.mesh(G.ell(0.075, 0.085, 0.11), P.face, 0, -0.01, 0.03, { rough: 0.7 }));
+      head.add(M.mesh(lumpy(0.075, 0.25, 9, 16), P.body, 0, 0.07, -0.01, { rough: 1, bump: 'lumps', bumpScale: 0.04 }));   // woolly fringe
+      [-1, 1].forEach(function (s) {
+        var ear = M.mesh(G.ell(0.06, 0.015, 0.03), P.face, s * 0.09, 0.02, 0, { rough: 0.7 }); ear.rotation.z = s * 0.4; head.add(ear);
+      });
+      eyeY = 0.02;
+    } else {
+      head.add(M.mesh(G.ell(0.12 * k, 0.11 * k, 0.11 * k), P.face, 0, 0, 0, FUR));
+      head.add(M.mesh(G.ell(0.06 * k, 0.045 * k, 0.05 * k), P.muzzle || P.belly, 0, -0.035, 0.085 * k, FUR));
+      head.add(M.mesh(G.ell(0.022, 0.016, 0.014), 0x2b1d14, 0, -0.012, 0.13 * k, { rough: 0.3 }));   // nose
+      [-1, 1].forEach(function (s) {
+        head.add(M.mesh(G.sph(0.04 * k, 14, 10), P.face, s * 0.085 * k, 0.085 * k, -0.01, FUR));
+        head.add(M.mesh(G.sph(0.022 * k, 12, 8), P.belly, s * 0.085 * k, 0.085 * k, 0.015, FUR));
+      });
+      if (P.mane) {
+        // a fluffy little mane, just starting to grow
+        for (var m = 0; m < 10; m++) {
+          var ma = m / 10 * Math.PI * 2;
+          head.add(M.mesh(G.sph(0.045, 12, 8), P.mane, Math.cos(ma) * 0.115, Math.sin(ma) * 0.1 + 0.01, -0.04, FUR));
+        }
+      }
+    }
+    [-1, 1].forEach(function (s) {
+      var ex = s * (kind === 'sheep' ? 0.04 : 0.045 * k), ez = kind === 'sheep' ? 0.12 : 0.095 * k;
+      head.add(M.mesh(G.sph(0.018, 12, 10), 0x111111, ex, eyeY, ez, { rough: 0.1 }));
+      head.add(M.mesh(G.sph(0.006, 8, 6), 0xffffff, ex + 0.006, eyeY + 0.008, ez + 0.014, { rough: 0.1 }));
+    });
+    ud.head = head;
+
+    [[-0.08, 0.14], [0.08, 0.14], [-0.08, -0.14], [0.08, -0.14]].forEach(function (p) {
+      var l = group(); l.position.set(p[0] * k, 0.2, p[1] * k);
+      l.add(M.mesh(G.cyl(0.036 * k, 0.032 * k, 0.18, 12), P.leg, 0, -0.09, 0, FUR));
+      l.add(M.mesh(G.ell(0.036 * k, 0.024, 0.045 * k), kind === 'sheep' ? 0x222222 : P.leg, 0, -0.185, 0.01, FUR));
+      g.add(l); ud.legs.push(l);
+    });
+
+    var tail = group(); tail.position.set(0, 0.3, -0.24 * k);
+    if (kind === 'lion') {
+      tail.add(M.mesh(tube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, -0.05, -0.12), new THREE.Vector3(0, 0.02, -0.25)], 0.018), P.body, 0, 0, 0, FUR));
+      tail.add(M.mesh(G.sph(0.04, 12, 10), P.mane, 0, 0.03, -0.27, FUR));   // the dark tuft
+    } else {
+      tail.add(M.mesh(G.sph(kind === 'sheep' ? 0.05 : 0.04, 12, 10), kind === 'sheep' ? P.body : P.leg, 0, 0, -0.01, FUR));
+    }
+    g.add(tail); ud.tail = tail;
+  }
 
   M.animatePet = function (p, t, moving) {
     var ud = p.userData;

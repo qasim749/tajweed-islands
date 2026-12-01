@@ -2,7 +2,11 @@
    The game saves when you press 💾, every 30 seconds, and automatically
    when you close or leave the tab. Saves live in this browser only. */
 TI.Save = {
-  KEY: 'tajweedIslands.save.v1',
+  // "?profile=2" in the address keeps a separate save, e.g. to test multiplayer in two tabs
+  KEY: 'tajweedIslands.save.v1' + (function () {
+    var m = /[?&]profile=([\w-]{1,20})/.exec(location.search);
+    return m ? '.' + m[1] : '';
+  })(),
   data: null,
 
   defaults: function () {
@@ -24,6 +28,9 @@ TI.Save = {
       hasDolphin: false,    // the dolphin he gives you after the Waqf House exam
       dolphinName: 'Lulu',
       afraTeased: false,    // Ms. Afra has hinted at her secret way of travelling
+      difficulty: 'easy',   // 'easy' | 'hard' (hard: classmates and a 1-minute timer in exams)
+      username: null,       // your unique multiplayer name
+      netId: null,          // this player's id in multiplayer test mode
       gameMinutes: 7 * 60,  // in-game clock (starts 7:00 am)
       settings: { sound: true, script: 'uthmani', reciter: 'Husary_128kbps' }
     };

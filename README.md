@@ -95,6 +95,46 @@ Then open http://localhost:8000.
   - **Swim freely** across the sea: WASD or the joystick to steer, Shift to go fast, and E / ✋ for a **splash jump**. Swim up to any island's pier to land. You can land on the Harbor and any island you have a ticket for (or have visited).
   - From then on, the captain, his cow and the ferry stay at his house. Visit him for a chat!
 
+## New pets
+- Three new pets: 🐑 **Sheep** (woolly, with a "baa"), 🦁 **Lion Cub** (a fluffy little mane, a tufted tail and a tiny roar) and 🐻 **Bear Cub** (round ears and a grumbly huff). All 7 pets are named in every menu language.
+- **Pet your pet** any time: when nothing else is nearby, press E / ✋. Your pet hops, makes its sound, and little hearts float up 💕
+- **Change your pet any time** in ⚙️ Settings, without starting a new game
+
+## Difficulty
+- Choose **🙂 Easy** or **🔥 Hard** when you start a new game, and change it any time in ⚙️ Settings → General.
+- **Easy:** exams work as before.
+- **Hard:** three classmates (like Yusuf, Maryam and Bilal) sit every exam with you, and each question has a **1-minute timer**. If time runs out, a classmate answers first. They are right half the time, and the game says whether they were right, but not which answer they chose. Either way it counts as a miss for you, so the question comes back in your second try (which is timed too). Recording questions have no timer.
+- In every exam, the written questions now come in a **shuffled order** (listening and recording stay at the end), so everyone gets their own quiz.
+
+## Multiplayer
+- **Username:** everyone chooses a unique username at the start. If someone already has it, you choose another. Usernames are checked for unkind words and long numbers (like phone numbers). Existing players are asked for one when they press Continue.
+- **Friends** (⚙️ Settings → 🌐 Multiplayer): type a friend's username, press **Add**, and confirm "Are you sure?". You can have up to **30 friends**.
+  - Adding a friend sends them a **friend request**. Once they add you back, you can see whether they are 🟢 online (and which island they are on) or ⚪ offline. Until then they show as "⏳ waiting".
+- **Groups:** press **📨 Invite** next to an online friend. They get a pop-up and can **join your group**. A group holds up to **15 players**, and you can leave it any time.
+  - In a group you see each other walking on the same island, with your **pets**, and riding your **dolphins** at sea, with name tags above your heads. Everyone keeps their own progress and tickets. When you join, the game offers to take you to your friend's island if you have a ticket for it.
+  - The HUD shows 👥 and the number of players in your group.
+- **Exams together:** when someone in your group starts an exam on your island, you are asked "Take it together?". Everyone gets their **own shuffled quiz**. A box at the top shows each friend's progress ("📝 Maryam 7/12", then "✅ finished!"), but **never their answers or scores**.
+
+### Test mode (works right now)
+Until online multiplayer is turned on, it runs in **test mode**: players can only meet in the same browser on one computer.
+1. Open the game normally, and open it again in a **second window** with `?profile=2` at the end of the address (e.g. `index.html?profile=2`). Each profile has its own save and username.
+2. Put the two windows side by side (hidden tabs pause, so the other player may seem to leave).
+3. Add each other as friends, invite, and play together!
+
+### Turning on online multiplayer (free)
+1. Go to https://console.firebase.google.com, sign in with a Google account, and **create a project**. Analytics isn't needed.
+2. **Build → Authentication → Get started → Sign-in method:** turn on **Anonymous**.
+3. **Build → Realtime Database → Create database** (any location, start in *locked mode*). On the **Rules** tab, paste in everything from `database.rules.json` and press **Publish**.
+4. **Project settings (⚙️) → Your apps → Web (`</>`)**: register an app, then copy the `firebaseConfig` values into `js/firebase-config.js` (`window.TI_FIREBASE = { apiKey: …, authDomain: …, databaseURL: …, projectId: …, appId: … }`). Make sure `databaseURL` is included.
+5. Put the game online so friends can open it, e.g. with **GitHub Pages** (repo → Settings → Pages → deploy from the `main` branch). In Firebase, **Authentication → Settings → Authorized domains**, add your `…github.io` domain.
+
+The keys in `firebase-config.js` are safe to publish. The security rules decide what each player may read and write.
+
+### Safety notes
+- Only usernames are shared: no real names, emails or locations. There is no free-text chat.
+- Friendship only "works" (online status and invites) when **both** players have added each other.
+- If the game is published for children under 13, check the rules where you live about children's online services (for example COPPA in the US), and consider adding a parent check before turning on online play.
+
 ## Story notes (for future islands)
 - **Ms. Afra's secret:** after you get the dolphin, Ms. Afra is somehow already waiting on every island. The first time you land by dolphin, she teases: "That is a secret! I will tell you later."
 - **The reveal comes 2 islands later**, on **Wudu Island** (Waqf House → Final Recitation Island → Wudu Island). There she explains she travels through a **secret tunnel system** under the islands. Don't reveal it earlier.
@@ -116,7 +156,11 @@ Put an azan recording at `assets/audio/azan.mp3`. It plays automatically at each
 - `js/models.js`: characters, pets, the cow ferry and scenery, plus the textures (all generated in code, no image files)
 - `js/world.js`: sea, island terrain, grass, sky, lighting, weather
 - `js/ui.js`: menus, dialogue, lessons, challenges
-- `js/main.js`: game flow, ferry cutscene and saving
+- `js/main.js`: game flow, ferry cutscene, dolphin riding and saving
+- `js/net.js`: the multiplayer connection (Firebase online, or test mode between tabs)
+- `js/multiplayer.js`: usernames, friends, groups, invites, other players on screen and exams together
+- `js/firebase-config.js`: your Firebase keys, for online multiplayer
+- `database.rules.json`: the security rules to paste into Firebase
 
 ## Notes
 - Recitation audio comes from everyayah.com (Al-Husary by default, Alafasy in Settings).
