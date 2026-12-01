@@ -5,7 +5,7 @@
   var V = function (x, y, z) { return new THREE.Vector3(x, y, z); };
   var $ = function (id) { return document.getElementById(id); };
 
-  var player = null, pet = null, captain, afra, cow, ferry;
+  var player = null, pet = null, captain, afra, cow, ferry, rod, rideDol;
   var actionLock = false, last = 0, hudT = 0;
 
   /* ================= START ================= */
@@ -63,7 +63,45 @@
     ferry.add(cow);
     cow.position.set(0.55, 1.0, 1.9);
     cow.rotation.y = -1.2;
-    W.scene.add(captain, afra, ferry);
+    rod = M.fishingRod(); rod.position.set(0.3, 0.85, 0.1); rod.visible = false; captain.add(rod);
+    rideDol = M.rideDolphin(); rideDol.visible = false;
+    W.scene.add(captain, afra, ferry, rideDol);
+  }
+
+  function dolphinName() { return (S.data && S.data.dolphinName) || 'Lulu'; }
+
+  /* The captain fishing on the beach of his house (or not) */
+  function captainFishing(on) {
+    rod.visible = on;
+    if (!on) return;
+    var h = W.islands.waqf;
+    captain.position.copy(h.spots.fish);
+    captain.rotation.set(0, h.spots.fishFacing, 0);
+  }
+
+  /* Your dolphin waits in the water beside the pier */
+  function parkDolphin(d) {
+    rideDol.position.copy(d.dolphinPos);
+    rideDol.rotation.set(0, d.heading, 0);
+  }
+
+  /* Walk the captain along a few points; resolves when he gets there */
+  function walkCaptain(points) {
+    return new Promise(function (res) { G.capWalk = { pts: points, i: 0, res: res }; });
+  }
+  function stepCaptain(dt) {
+    var cw = G.capWalk, tgt = cw.pts[cw.i], p = captain.position, dx = tgt.x - p.x, dz = tgt.z - p.z, dd = Math.hypot(dx, dz);
+    if (dd < 0.15) {
+      cw.i++;
+      if (cw.i >= cw.pts.length) { G.capWalk = null; cw.res(); }
+      M.animatePerson(captain, G.t, false);
+      return;
+    }
+    var st = Math.min(dd, 2.6 * dt);
+    p.x += dx / dd * st; p.z += dz / dd * st;
+    p.y = groundY(p.x, p.z);
+    captain.rotation.y = Math.atan2(dx, dz);
+    M.animatePerson(captain, G.t, true);
   }
 
   function makePlayer() {
@@ -85,12 +123,23 @@
     var isl = W.islands[loc], d = isl.dock;
     G.loc = loc;
     if (G.started) S.data.location = loc;
-    [captain, afra, player, pet].forEach(function (o) { if (o) W.scene.add(o); });
+    [afra, player, pet].forEach(function (o) { if (o) W.scene.add(o); });
+    G.capWalk = null;
 
-    ferry.position.set(d.ferryPos.x, 0, d.ferryPos.z);
-    ferry.rotation.set(0, d.heading, 0);
-    captain.position.copy(d.captainPos);
-    captain.rotation.set(0, d.heading + Math.PI, 0);
+    // once he has given you the dolphin, the captain stays home and the ferry stays tied up at his house
+    var retired = !!(S.data && S.data.hasDolphin), home = W.islands.waqf;
+    var fd = retired && home ? home.dock : d;
+    ferry.position.set(fd.ferryPos.x, 0, fd.ferryPos.z);
+    ferry.rotation.set(0, fd.heading, 0);
+    if (loc === 'waqf' && S.data && S.data.captainHome) { W.scene.add(captain); captainFishing(true); }
+    else if (retired) { W.scene.remove(captain); captainFishing(false); }
+    else {
+      W.scene.add(captain); captainFishing(false);
+      captain.position.copy(d.captainPos);
+      captain.rotation.set(0, d.heading + Math.PI, 0);
+    }
+    rideDol.visible = retired;
+    if (retired) parkDolphin(d);
     afra.position.copy(isl.spots.afra);
     if (player) {
       player.position.copy(isl.spots.spawn);
@@ -144,18 +193,27 @@
     if (G.started) advanceClock(dt);
     var minutes = S.data ? S.data.gameMinutes : 420;
 
-    var focus = G.mode === 'cutscene' ? ferry.position : player && G.mode === 'walk' ? player.position : W.islands.harbor.group.position;
-    var gullCenter = G.mode === 'cutscene' ? ferry.position : W.islands[G.loc].group.position;
+    var focus = G.mode === 'cutscene' ? ferry.position : G.mode === 'ride' ? rideDol.position
+      : player && G.mode === 'walk' ? player.position : W.islands.harbor.group.position;
+    var gullCenter = G.mode === 'cutscene' ? ferry.position : G.mode === 'ride' ? rideDol.position : W.islands[G.loc].group.position;
     var env = W.update(dt, G.t, minutes, focus, gullCenter);
-    env.land = G.mode !== 'cutscene';
+    env.land = G.mode !== 'cutscene' && G.mode !== 'ride';
     A.update(dt, env);
 
     if (G.mode === 'walk') updateWalk(dt);
     else if (G.mode === 'cutscene') updateCutscene(dt);
+    else if (G.mode === 'ride') updateRide(dt);
     else menuCamera();
 
     // idle animations
-    M.animatePerson(captain, G.t, false);
+    if (G.capWalk) stepCaptain(dt);
+    else M.animatePerson(captain, G.t, false);
+    if (rod.visible) updateFishing(dt);
+    if (rideDol.visible && G.mode !== 'ride') {
+      rideDol.position.y = Math.sin(G.t * 1.6) * 0.1 - 0.15;
+      rideDol.rotation.z = Math.sin(G.t * 1.1) * 0.05;
+      rideDol.userData.body.rotation.y = Math.sin(G.t * 2) * 0.04;
+    }
     M.animatePerson(afra, G.t + 1, false);
     M.animateFerry(ferry, G.t, G.mode === 'cutscene');
     if (G.mode !== 'cutscene') {
@@ -267,15 +325,155 @@
     M.animatePet(pet, G.t, moving);
   }
 
+  /* ================= THE CAPTAIN GOES FISHING ================= */
+  var CATCHES = [
+    '🐟 Mr. Baqara caught a fish! "Alḥamdulillāh, dinner!"',
+    '🐠 Mr. Baqara caught a tiny fish and let it go. "Grow big, little one!"',
+    '👢 Mr. Baqara caught… an old boot. "SubḥānAllāh, the sea has jokes!"',
+    '🦀 A crab is pinching Mr. Baqara\'s line. "Let go, my friend!"',
+    '🐟 Mr. Baqara caught a fish and shared it with a hungry seagull. "There is enough for both of us!"'
+  ];
+  G.fishT = 30;
+  function updateFishing(dt) {
+    var u = rod.userData, jig = G.fishJig > 0 ? Math.sin(G.t * 30) * 0.08 : 0;
+    u.float.position.y = u.baseY + Math.sin(G.t * 2) * 0.04 - (G.fishJig > 0 ? 0.12 : 0);
+    rod.rotation.x = jig;
+    if (G.fishJig > 0) G.fishJig -= dt;
+    G.fishT -= dt;
+    if (G.fishT <= 0) {
+      G.fishT = 45 + Math.random() * 45;
+      var near = player && G.mode === 'walk' && G.loc === 'waqf' && player.position.distanceTo(captain.position) < 30;
+      if (near && !UI.busy()) { G.fishJig = 1.2; UI.toast(CATCHES[Math.floor(Math.random() * CATCHES.length)], 4500); }
+    }
+  }
+
+  /* ================= RIDING YOUR DOLPHIN ================= */
+  async function startRide() {
+    await UI.fade(true);
+    var d = W.islands[G.loc].dock;
+    parkDolphin(d); rideDol.position.y = 0;
+    rideDol.add(player); player.position.set(0, 0.5, -0.2); player.rotation.set(0, 0, 0); M.animatePerson(player, 0, false);
+    rideDol.add(pet); pet.position.set(0, pet.userData.fly ? 1.9 : 0.5, -0.95); pet.rotation.set(0, 0, 0);
+    G.ride = { heading: d.heading, speed: 0, jump: 0, from: G.loc };
+    G.mode = 'ride';
+    I.yaw = d.heading + Math.PI; I.pitch = 0.32;
+    UI.prompt(null);
+    rideCamera(10);
+    await UI.fade(false);
+    UI.toast('🐬 ' + dolphinName() + ': ' + (I.isTouch ? 'use the joystick to swim, ✋ to splash-jump!' : 'WASD to swim, Shift to go fast, E to splash-jump!'), 5000);
+  }
+
+  function islandAllowed(id) {
+    return id === 'harbor' || S.data.tickets.indexOf(id) >= 0 || S.data.visited.indexOf(id) >= 0;
+  }
+
+  /* the nearest pier you could land at */
+  function landingTarget() {
+    var p = rideDol.position, best = null, bestD = 10;
+    Object.keys(W.islands).forEach(function (id) {
+      var is = W.islands[id]; if (!is.built) return;
+      var f = is.dock.ferryPos, dd = Math.hypot(p.x - f.x, p.z - f.z);
+      if (dd < bestD) { bestD = dd; best = id; }
+    });
+    if (!best) return null;
+    var name = C.islandName(best);
+    if (islandAllowed(best)) return { label: '🏝️ Land on ' + name, fn: function () { return landAt(best); } };
+    return { label: '🎟️ ' + name + ' (you need a ticket)', fn: function () {
+      return UI.say('narrator', 'You need a ticket for ' + name + ' first. Pass the exam on the island before it, and the ticket is yours!');
+    } };
+  }
+
+  function updateRide(dt) {
+    var busy = UI.busy() || actionLock, r = G.ride, p = rideDol.position;
+    var m = busy ? { x: 0, y: 0 } : I.getMove(), yaw = I.yaw;
+    var vx = -Math.sin(yaw) * m.y + Math.cos(yaw) * m.x, vz = -Math.cos(yaw) * m.y - Math.sin(yaw) * m.x, l = Math.hypot(vx, vz);
+    var target = 0;
+    if (l > 0.05) {
+      target = (I.run() ? 16 : 9) * Math.min(l, 1);
+      r.heading = lerpAngle(r.heading, Math.atan2(vx, vz), 1 - Math.exp(-dt * 3));
+    }
+    r.speed += (target - r.speed) * (1 - Math.exp(-dt * 2));
+    var nx = p.x + Math.sin(r.heading) * r.speed * dt, nz = p.z + Math.cos(r.heading) * r.speed * dt;
+    // swim around the islands and the piers, never onto them
+    Object.keys(W.islands).forEach(function (id) {
+      var is = W.islands[id], dx = nx - is.x, dz = nz - is.z, dd = Math.hypot(dx, dz), min = is.r + 2.5;
+      if (dd < min && dd > 0.001) { nx = is.x + dx / dd * min; nz = is.z + dz / dd * min; dx = nx - is.x; dz = nz - is.z; }
+      var dk = is.dock, along = dx * dk.dir.x + dz * dk.dir.z, side = dx * dk.perp.x + dz * dk.perp.z;
+      if (along > is.r - 2 && along < is.r + 8 && Math.abs(side) < 1.9) {
+        var push = (side >= 0 ? 1.9 : -1.9) - side;
+        nx += dk.perp.x * push; nz += dk.perp.z * push;
+      }
+    });
+    p.x = THREE.MathUtils.clamp(nx, -520, 520);
+    p.z = THREE.MathUtils.clamp(nz, -1080, 280);
+
+    // bobbing, swimming, and the splash jump
+    var jy = 0, pitch = 0;
+    if (r.jump > 0) {
+      r.jump -= dt;
+      var u = 1 - Math.max(0, r.jump) / 1.1;
+      jy = Math.sin(u * Math.PI) * 1.8; pitch = -Math.cos(u * Math.PI) * 0.45;
+      if (r.jump <= 0) A.step();
+    }
+    p.y = Math.sin(G.t * 2.2) * 0.1 - 0.12 + jy;
+    rideDol.rotation.set(pitch, r.heading, Math.sin(G.t * 1.7) * 0.04, 'YXZ');
+    rideDol.userData.body.rotation.y = Math.sin(G.t * 6) * 0.05 * (0.3 + r.speed / 10);
+    M.animatePerson(player, G.t, false);
+
+    if (!busy) {
+      var near = landingTarget();
+      UI.prompt(near ? near.label : '🐬 Splash jump!', I.isTouch);
+      if (I.consumeAction() && performance.now() - UI.lastClose > 300) {
+        if (near) runAction(near.fn);
+        else if (r.jump <= 0) r.jump = 1.1;
+      }
+    } else {
+      I.consumeAction();
+    }
+    rideCamera(dt);
+  }
+
+  function rideCamera(dt) {
+    var tgt = rideDol.position.clone().add(V(0, 1.6, 0)); tgt.y = Math.max(tgt.y, 1.3);
+    var p = I.pitch, y = I.yaw, d = I.dist + 4;
+    var desired = tgt.clone().add(V(Math.sin(y) * Math.cos(p) * d, Math.sin(p) * d, Math.cos(y) * Math.cos(p) * d));
+    if (desired.y < 1.4) desired.y = 1.4;
+    W.camera.position.lerp(desired, 1 - Math.exp(-dt * 8));
+    W.camera.lookAt(tgt);
+  }
+
+  async function landAt(id) {
+    await UI.fade(true);
+    var from = G.ride ? G.ride.from : id;
+    G.ride = null;
+    G.mode = 'walk';
+    placeAt(id);   // puts you (and your pet) back on your feet, and parks your dolphin
+    if (S.data.visited.indexOf(id) < 0) S.data.visited.push(id);
+    S.save();
+    snapCamera();
+    await UI.fade(false);
+    if (!S.data.afraTeased && id !== from) {
+      // Ms. Afra is somehow already here… she will explain later (see the README's story notes)
+      face(afra, player);
+      await UI.say('afra', 'Assalamu alaikum! You made it! ' + dolphinName() + ' swims fast, mashaAllah.');
+      await UI.choose('afra', 'Hm? How did I get here before you, without the ferry?', ['Yes! How did you?']);
+      await UI.say('afra', '🤫 That is a secret! I will tell you later, in shaa Allah. Now, where were we?');
+      S.data.afraTeased = true;
+      S.save();
+    }
+    await arrived(id);
+  }
+
   /* ================= TALKING ================= */
   function nearestInteractable() {
     var p = player.position, best = null, bestD = 1e9;
     var cowPos = new THREE.Vector3(); cow.getWorldPosition(cowPos);
     var list = [
-      { pos: captain.position, r: 2.6, label: TI.t('talk') + ': Captain Baqara', fn: talkCaptain },
       { pos: afra.position, r: 2.8, label: TI.t('talk') + ': Ms. Afra', fn: talkAfra },
       { pos: cowPos, r: 4.0, label: '🐄 Pat the captain\'s cow', fn: patCow }
     ];
+    if (captain.parent === W.scene && !G.capWalk) list.push({ pos: captain.position, r: 2.6, label: TI.t('talk') + ': ' + (rod.visible ? 'Mr. Baqara 🎣' : 'Captain Baqara'), fn: talkCaptain });
+    if (S.data.hasDolphin) list.push({ pos: W.islands[G.loc].dock.dolphinCall, r: 2.4, label: '🐬 Ride ' + dolphinName(), fn: startRide });
     if (G.loc === 'harbor') list.push({ pos: W.islands.harbor.spots.booth, r: 3.2, label: '🎟️ Ticket booth', fn: booth });
     (W.islands[G.loc].stones || []).forEach(function (s) {
       list.push({ pos: s.pos, r: 2.6, label: s.zone.icon + ' Read: ' + s.zone.name, fn: function () { return readStone(s.zone); } });
@@ -333,6 +531,8 @@
   async function talkCaptain() {
     face(captain, player);
     if (!S.data.introDone) { await intro(); return; }
+    if (S.data.hasDolphin) { await homeChat(); captainFishing(true); return; }
+    if (rod.visible) await UI.say('captain', 'Oh! Assalamu alaikum! Ready to sail? Let me reel in my line…');
     var T = S.data.tickets, opts = [], acts = [];
     if (G.loc !== 'harbor') { opts.push('⛴️ Sail back to the Harbor'); acts.push(function () { return sailTo('harbor'); }); }
     C.ORDER.forEach(function (o) {
@@ -352,6 +552,66 @@
     acts.push(async function () { await UI.say('captain', 'No problem! The ferry will be right here whenever you are ready.'); });
     var i = await UI.choose('captain', 'Assalamu alaikum! Where shall we sail? Remember, the ride is always free!', opts);
     await acts[i]();
+    if (G.loc === 'waqf' && S.data.captainHome && G.mode === 'walk' && captain.parent === W.scene) captainFishing(true);
+  }
+
+  /* Chatting with the retired captain at his house */
+  var HOME_LINES = [
+    'The fish are shy today, but the sea is beautiful. SubḥānAllāh!',
+    'Patience is half of fishing. And the Prophet ﷺ taught us that patience is light!',
+    'My cow loves being home. She sleeps all afternoon by the hay. Moo!',
+    'Every evening I light the lamp in my tower. If you ever see it shining, you will know I am home.',
+    'A good captain knows when to sail and when to stop. Just like a good reciter!'
+  ];
+  async function homeChat() {
+    var i = await UI.choose('captain', 'Assalamu alaikum, my young friend! Welcome to my home. 🏠',
+      ['🎣 Caught anything today?', '🐬 How is ' + dolphinName() + '?', '👋 Bye']);
+    if (i === 0) await UI.say('captain', HOME_LINES[Math.floor(Math.random() * HOME_LINES.length)]);
+    else if (i === 1) await UI.say('captain', dolphinName() + ' is waiting for you by the pier of every island. Ride her anywhere you have a ticket for. And press E (or ✋) at sea for a splash jump!');
+    else { A.moo(); G.cowHop = 0.5; await UI.say('captain', 'Fī amāni-llāh! Come back and visit soon!'); }
+  }
+
+  /* After the Waqf House exam: the captain stays home, and gives you a dolphin */
+  async function dolphinGift() {
+    await UI.fade(true);
+    G.capWalk = null; captainFishing(false);
+    captain.position.copy(player.position).add(V(1.6, 0, 1.2));
+    captain.position.y = groundY(captain.position.x, captain.position.z);
+    face(captain, player); face(player, captain);
+    await UI.fade(false);
+    await UI.say('captain', 'MashaAllah! Ms. Afra told me the good news. You have learned where to stop!');
+    await UI.say('captain', 'And I have learned something too. After all these years at sea, this is MY waqf: my home. I am going to stay here and fish, and my cow can finally rest.');
+    A.moo(); G.cowHop = 0.5;
+    await UI.say('captain', 'But you still have many islands to visit. So I have a very special gift for you…');
+    A.tone('sine', 1400, 2200, 0.25, 0.05); A.tone('sine', 1700, 2600, 0.3, 0.05, 0.3);
+    parkDolphin(W.islands.waqf.dock); rideDol.visible = true;
+    await UI.say('captain', '🐬 Do you remember the dolphin that followed our ferry on every trip? She has chosen you! From today, she will carry you wherever you want to go. She is waiting by the pier.');
+    var names = ['Lulu', 'Nur', 'Bahr', 'Zarqa'];
+    var n = await UI.choose('captain', 'What will you call her?', ['🐚 Lulu (pearl)', '🌟 Nur (light)', '🌊 Bahr (sea)', '💙 Zarqa (blue)']);
+    S.data.dolphinName = names[n] || 'Lulu';
+    S.data.hasDolphin = true;
+    S.save();
+    await UI.say('captain', dolphinName() + '! A beautiful name. Ride her from the pier of any island, to anywhere you have a ticket for.');
+    await UI.say('captain', 'And whenever you miss me, I will be right here, fishing on my beach. Come and visit!');
+    face(afra, player);
+    await UI.choose('afra', 'I will meet you on every island, in shaa Allah, just like before.', ['But how will you get there without the ferry?']);
+    await UI.say('afra', 'Oh… don\'t you worry about me! 😊');
+    UI.toast('🐬 ' + dolphinName() + ' is your dolphin now! Find her by the pier.', 5000);
+    await UI.fade(true);
+    captainFishing(true);
+    await UI.fade(false);
+  }
+
+  /* First time at the Waqf House: the captain is home, and goes straight to fishing */
+  async function captainComesHome() {
+    var h = W.islands.waqf;
+    face(captain, player);
+    await UI.say('captain', 'Alḥamdulillāh! I am HOME! 🏠 That is my little house, with the red roof and the lamp tower.');
+    A.moo(); G.cowHop = 0.5;
+    await UI.say('captain', 'And you know what a sailor does when he gets home? He goes FISHING! 🎣 Ms. Afra will teach you here. If you need me, I will be on the beach.');
+    S.data.captainHome = true;
+    S.save();
+    walkCaptain([h.world(h.r - 1.5, 0.5, 1.25), h.spots.fish]).then(function () { if (G.loc === 'waqf') captainFishing(true); });
   }
 
   async function talkAfra() {
@@ -364,7 +624,9 @@
       });
       var msg;
       if (!next) msg = 'MashaAllah, you have finished every island that is ready! New islands are coming in future updates, in shaa Allah.';
-      else if (W.islands[next.id] && W.islands[next.id].built) msg = 'Ready to learn? Ask Captain Baqara to sail us to ' + next.name + '.' + (S.data.passedTest || S.data.completed.length ? '' : ' Or, if you already know the basics, try the Harbor Test!');
+      else if (W.islands[next.id] && W.islands[next.id].built) msg = (S.data.hasDolphin
+        ? 'Ready to learn? Ride ' + dolphinName() + ' from the pier to ' + next.name + '. I will meet you there!'
+        : 'Ready to learn? Ask Captain Baqara to sail us to ' + next.name + '.') + (S.data.passedTest || S.data.completed.length ? '' : ' Or, if you already know the basics, try the Harbor Test!');
       else msg = 'MashaAllah, you have a ticket to ' + next.name + '! It is still being built and will come in a future update, in shaa Allah. You can practise on the other islands any time.';
       var i = await UI.choose('afra', msg, ['📝 Take the Harbor Test', '📓 Open my notebook', '👋 Bye']);
       if (i === 0) await harborTest();
@@ -413,8 +675,11 @@
     await UI.say('afra', (res.score === res.total
       ? 'MashaAllah! Alhamdulillah, you got all ' + res.total + ' right.'
       : 'MashaAllah! You passed with ' + res.score + ' out of ' + res.total + '.') + ' Your score stays private, between you and Allah.');
+    if (first && id === 'waqf' && !S.data.hasDolphin) await dolphinGift();
     if (first && nextId) {
-      if (W.islands[nextId] && W.islands[nextId].built) await UI.say('afra', 'Talk to Captain Baqara at the pier when you are ready to sail to ' + nextName + '!');
+      if (W.islands[nextId] && W.islands[nextId].built) await UI.say('afra', S.data.hasDolphin
+        ? 'Ride ' + dolphinName() + ' from the pier when you are ready to go to ' + nextName + '. I will meet you there!'
+        : 'Talk to Captain Baqara at the pier when you are ready to sail to ' + nextName + '!');
       else await UI.say('afra', nextName + ' is still being built, and it is coming in a future update, in shaa Allah. Until then, you can practise here any time.');
     }
   }
@@ -454,6 +719,7 @@
       UI.prompt(null);
       showHud(false);
       await UI.fade(true);
+      G.capWalk = null; captainFishing(false);
       ferry.add(captain); captain.position.set(0, 1.0, -0.45); captain.rotation.set(0, 0, 0);
       ferry.add(afra); afra.position.set(0.75, 1.0, 0.7); afra.rotation.set(0, -0.6, 0);
       ferry.add(player); player.position.set(-0.6, 1.0, 1.2); player.rotation.set(0, 0.5, 0);
@@ -558,6 +824,7 @@
   }
 
   async function arrived(id) {
+    if (id === 'waqf' && !S.data.captainHome) await captainComesHome();
     var island = C.ISLANDS[id];
     if (!island || !island.welcome) return;
     var started = island.lessons.some(function (l) { return S.data.lessonsDone.indexOf(l.id) >= 0; });
@@ -570,7 +837,7 @@
     var m = Math.floor(S.data.gameMinutes % 1440), hh = Math.floor(m / 60), mm = m % 60;
     $('hud-clock').textContent = '🕰️ ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
     $('hud-weather').textContent = W.weatherLabel();
-    $('hud-place').textContent = '📍 ' + C.islandName(G.loc);
+    $('hud-place').textContent = G.mode === 'ride' ? '🌊 At sea with ' + dolphinName() : '📍 ' + C.islandName(G.loc);
     var T = S.data.tickets;
     var next = C.ORDER.find(function (o) { return T.indexOf(o.id) >= 0 && S.data.completed.indexOf(o.id) < 0; });
     $('hud-ticket').textContent = next ? '🎟️ Next: ' + next.name : (T.length ? '🎟️ ' + T.length + ' tickets' : '');

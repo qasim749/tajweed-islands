@@ -665,6 +665,168 @@
     return g;
   };
 
+  /* ---------- Ghunnah Grove: big shady trees and humming bees ---------- */
+  M.groveTree = function (h) {
+    var g = group(), BARK = { tex: 'bark', rough: 0.95, bump: 'lumps', bumpScale: 0.04 };
+    var pts = [];
+    for (var i = 0; i <= 12; i++) { var y = i / 12 * h; pts.push([0.55 - 0.3 * (y / h) + (i === 0 ? 0.25 : 0), y]); }
+    pts.unshift([0, 0]);
+    g.add(M.mesh(lathe(pts, 20), 0x6b4a2b, 0, 0, 0, BARK));
+    // two branches reaching out
+    [[0.9, 0.55], [-1.1, 0.7]].forEach(function (b, k) {
+      var br = M.mesh(G.cyl(0.1, 0.18, 2.2, 12), 0x6b4a2b, b[0] * 0.55, h * b[1], k ? 0.3 : -0.2, BARK);
+      br.rotation.z = -b[0] * 0.85; g.add(br);
+    });
+    var greens = [0x2d6a4f, 0x40916c, 0x52b788, 0x3a7d44];
+    for (var c = 0; c < 7; c++) {
+      var a = c / 7 * Math.PI * 2, rr = c === 0 ? 0 : 1.3 + Math.random() * 0.4;
+      var crown = M.mesh(lumpy(1.5 + Math.random() * 0.5, 0.28, c * 13 + Math.random() * 30), greens[c % 4],
+        Math.cos(a) * rr, h + 0.6 + (c === 0 ? 0.9 : Math.random() * 0.5), Math.sin(a) * rr, LEAF);
+      crown.scale.y = 0.75; g.add(crown);
+    }
+    return g;
+  };
+
+  M.beehive = function () {
+    var g = group(), HIVE = { rough: 0.85, bump: 'grain', bumpScale: 0.03 };
+    g.add(M.mesh(G.cyl(0.015, 0.015, 0.6, 6), 0x5b3d22, 0, 0.3, 0, { rough: 0.9 }));
+    var body = M.mesh(lumpy(0.45, 0.08, 4), 0xc9963b, 0, -0.35, 0, HIVE); body.scale.set(1, 1.3, 1); g.add(body);
+    for (var i = 0; i < 4; i++) {
+      var ring = M.mesh(new THREE.TorusGeometry(0.45 - Math.abs(i - 1.5) * 0.08, 0.05, 8, 32), 0xa8752a, 0, -0.75 + i * 0.27, 0, HIVE);
+      ring.rotation.x = Math.PI / 2; g.add(ring);
+    }
+    g.add(M.mesh(G.sph(0.09, 12, 10), 0x2b1d10, 0, -0.5, 0.42, { rough: 1 }));   // the doorway
+    return g;
+  };
+
+  M.beeBox = function () {
+    var g = group(), PAINT = { tex: 'wood', rough: 0.7 };
+    g.add(M.mesh(G.box(0.9, 0.12, 0.9), 0x8d6e4c, 0, 0.35, 0, PAINT));
+    for (var y = 0; y < 3; y++) g.add(M.mesh(G.box(0.8, 0.38, 0.8), y % 2 ? 0xf6e7b0 : 0xffd166, 0, 0.6 + y * 0.39, 0, PAINT));
+    var roof = M.mesh(G.box(0.95, 0.1, 0.95), 0xf4f1ea, 0, 1.8, 0, PAINT); g.add(roof);
+    [[-0.35, -0.35], [0.35, -0.35], [-0.35, 0.35], [0.35, 0.35]].forEach(function (p) { g.add(M.mesh(G.box(0.08, 0.35, 0.08), 0x6b4a2b, p[0], 0.15, p[1], PAINT)); });
+    g.add(M.mesh(G.box(0.3, 0.04, 0.05), 0x2b1d10, 0, 0.47, 0.41, { rough: 1 }));   // the entrance slot
+    // a honey jar on top
+    g.add(M.mesh(G.cyl(0.13, 0.13, 0.22, 20), 0xffb703, 0.15, 1.96, 0.1, { rough: 0.15, transparent: true, opacity: 0.85 }));
+    g.add(M.mesh(G.cyl(0.14, 0.14, 0.05, 20), 0xd62828, 0.15, 2.09, 0.1, FABRIC));
+    return g;
+  };
+
+  var beeGeo = null;
+  M.bee = function () {
+    var g = group();
+    if (!beeGeo) beeGeo = { body: G.ell(0.07, 0.06, 0.1, 12), wing: G.ell(0.06, 0.005, 0.035, 8) };
+    var body = new THREE.Mesh(beeGeo.body, M.mat(0xffc300, { rough: 0.5 })); g.add(body);
+    var stripe = new THREE.Mesh(G.cyl(0.062, 0.062, 0.03, 12), M.mat(0x1b1b1b, { rough: 0.6 })); stripe.rotation.x = Math.PI / 2; g.add(stripe);
+    var stripe2 = stripe.clone(); stripe2.position.z = -0.045; stripe2.scale.setScalar(0.85); g.add(stripe2);
+    var wm = M.mat(0xffffff, { rough: 0.2, transparent: true, opacity: 0.6 });
+    var wl = new THREE.Mesh(beeGeo.wing, wm); wl.position.set(0.05, 0.05, 0); g.add(wl);
+    var wr = new THREE.Mesh(beeGeo.wing, wm); wr.position.set(-0.05, 0.05, 0); g.add(wr);
+    g.userData.wl = wl; g.userData.wr = wr;
+    return g;
+  };
+
+  /* ---------- Mr. Baqara's Coastal Waqf House ---------- */
+  M.cottage = function () {
+    var g = group(), WALL = { rough: 0.9, bump: 'grain', bumpScale: 0.02 }, WOOD = { tex: 'wood', rough: 0.7 };
+    g.add(M.mesh(G.box(5.2, 0.3, 4.2), 0x9c8f80, 0, 0.15, 0, { rough: 0.95, bump: 'lumps', bumpScale: 0.03 }));   // stone footing
+    g.add(M.mesh(G.box(5, 2.6, 4), 0xf4efe6, 0, 1.6, 0, WALL));                                                     // whitewashed walls
+    // pitched roof (a triangular prism)
+    var tri = new THREE.Shape(); tri.moveTo(-2.45, 0); tri.lineTo(2.45, 0); tri.lineTo(0, 1.7); tri.lineTo(-2.45, 0);
+    var roofGeo = new THREE.ExtrudeGeometry(tri, { depth: 5.6, bevelEnabled: false });
+    roofGeo.rotateY(Math.PI / 2); roofGeo.translate(-2.8, 0, 0);
+    g.add(M.mesh(roofGeo, 0xb5472f, 0, 2.9, 0, { flatShading: true, rough: 0.75, bump: 'grain', bumpScale: 0.03 }));
+    // chimney
+    g.add(M.mesh(G.box(0.55, 1.4, 0.55), 0x8a7f74, 1.5, 4.0, -0.8, { rough: 0.95, bump: 'lumps', bumpScale: 0.03 }));
+    // blue door, windows with shutters, a doorstep
+    g.add(M.mesh(G.box(0.95, 1.75, 0.08), 0x1d6fb8, 0, 1.2, 2.02, WOOD));
+    g.add(M.mesh(G.sph(0.05, 10, 8), 0xd4af37, 0.33, 1.2, 2.08, { rough: 0.3, metal: 1 }));
+    g.add(M.mesh(G.box(1.4, 0.16, 0.6), 0xbfae88, 0, 0.38, 2.3, { rough: 0.9 }));
+    var winMat = new THREE.MeshStandardMaterial({ color: M.lin(0xbfe3ff), emissive: M.lin(0xffc76b), emissiveIntensity: 0, roughness: 0.1 });
+    [-1.65, 1.65].forEach(function (x) {
+      g.add(M.mesh(G.box(0.8, 0.75, 0.06), winMat, x, 1.8, 2.02));
+      g.add(M.mesh(G.box(0.88, 0.08, 0.1), 0xffffff, x, 2.2, 2.04, WOOD));
+      g.add(M.mesh(G.box(0.88, 0.08, 0.1), 0xffffff, x, 1.4, 2.04, WOOD));
+      [-0.6, 0.6].forEach(function (s) { g.add(M.mesh(G.box(0.36, 0.85, 0.05), 0x1d6fb8, x + s, 1.8, 2.05, WOOD)); });
+      // a flower box under each window
+      g.add(M.mesh(G.box(0.85, 0.2, 0.25), 0x8d6e4c, x, 1.3, 2.15, WOOD));
+      for (var f = 0; f < 4; f++) g.add(M.flower([0xff6b6b, 0xffd166, 0xffffff, 0xf28482][f]).translateX(x - 0.3 + f * 0.2).translateY(1.35).translateZ(2.15));
+    });
+    // a little name sign
+    var sign = M.label('🏠 Baqara', { bg: '#fff6e3', color: '#1d3557', h: 0.45 });
+    sign.position.set(0, 2.45, 2.15); g.add(sign);
+    g.userData.windows = winMat;
+    return g;
+  };
+
+  M.lampTower = function () {
+    var g = group(), STONE = { rough: 0.85, bump: 'lumps', bumpScale: 0.02 };
+    var pts = [[0.95, 0], [0.8, 3], [0.65, 5.5]];
+    g.add(M.mesh(lathe(pts.map(function (p) { return p; }).concat([[0.01, 5.5]]), 32), 0xf7f3ea, 0, 0, 0, STONE));
+    [1.0, 2.6, 4.2].forEach(function (y) { g.add(M.mesh(G.cyl(0.92 - y * 0.05, 0.94 - y * 0.05, 0.45, 32), 0xd62828, 0, y, 0, STONE)); });
+    g.add(M.mesh(G.cyl(0.9, 0.9, 0.12, 32), 0x2e2620, 0, 5.55, 0, { rough: 0.4, metal: 0.7 }));
+    var lampMat = new THREE.MeshStandardMaterial({ color: M.lin(0xfff3c4), emissive: M.lin(0xffd166), emissiveIntensity: 0, roughness: 0.1, transparent: true, opacity: 0.9 });
+    g.add(M.mesh(G.cyl(0.45, 0.45, 0.8, 24), lampMat, 0, 6.0, 0));
+    g.add(M.mesh(G.cone(0.6, 0.6, 24), 0xd62828, 0, 6.7, 0, STONE));
+    g.add(M.mesh(G.sph(0.1, 12, 10), 0xd4af37, 0, 7.05, 0, { rough: 0.3, metal: 1 }));
+    g.userData.lamp = lampMat;
+    return g;
+  };
+
+  M.rowboat = function () {
+    var g = group();
+    var hull = hullGeo(0.38, -1.1, 0.5, 1.2, 0.35, 0.05);
+    g.add(M.mesh(hull, 0x2a9d8f, 0, 0, 0, { tex: 'wood', rough: 0.6 }));
+    g.add(M.mesh(G.box(0.9, 0.05, 0.25), 0xa8774a, 0, 0.2, 0, { tex: 'wood', rough: 0.7 }));
+    [-1, 1].forEach(function (s) {
+      var oar = M.mesh(G.cyl(0.03, 0.03, 1.8, 8), 0xa8774a, s * 0.3, 0.28, -0.2, { rough: 0.7 }); oar.rotation.x = Math.PI / 2; oar.rotation.z = s * 0.15; g.add(oar);
+    });
+    return g;
+  };
+
+  M.netRack = function () {
+    var g = group(), WOOD = { tex: 'wood', rough: 0.8 };
+    [-1.3, 1.3].forEach(function (x) { g.add(M.mesh(G.cyl(0.06, 0.08, 1.9, 10), 0x6b4a2b, x, 0.95, 0, WOOD)); });
+    g.add(M.mesh(G.cyl(0.04, 0.04, 2.8, 8), 0x6b4a2b, 0, 1.8, 0, WOOD).rotateZ(Math.PI / 2));
+    // a sagging net, drawn as a loose grid of thin ropes
+    var net = new THREE.PlaneGeometry(2.5, 1.4, 12, 8), p = net.attributes.position;
+    for (var i = 0; i < p.count; i++) { var x = p.getX(i), y = p.getY(i); p.setZ(i, Math.cos(x * 1.2) * 0.12 * (0.7 - y)); }
+    var nm = new THREE.MeshStandardMaterial({ color: M.lin(0x6d5a3d), wireframe: true });
+    var nmesh = new THREE.Mesh(net, nm); nmesh.position.set(0, 1.1, 0); g.add(nmesh);
+    // floats on the net
+    for (var k = 0; k < 4; k++) g.add(M.mesh(G.sph(0.07, 12, 8), 0xff8c42, -0.9 + k * 0.6, 1.75, 0.02, { rough: 0.5 }));
+    return g;
+  };
+
+  /* a fishing rod held out over the water, with a line and a red float */
+  M.fishingRod = function () {
+    var g = group(), tilt = 0.95, len = 2.4;
+    var rod = M.mesh(G.cyl(0.015, 0.03, len, 8), 0x5b3d22, 0, Math.cos(tilt) * len / 2, Math.sin(tilt) * len / 2, { rough: 0.6 });
+    rod.rotation.x = tilt; g.add(rod);
+    var tip = V3(0, Math.cos(tilt) * len, Math.sin(tilt) * len);
+    var line = new THREE.Mesh(G.cyl(0.004, 0.004, 3, 4), M.mat(0xeeeeee, { rough: 0.5 }));
+    line.position.set(0, tip.y - 1.5, tip.z); g.add(line);
+    var float = M.mesh(G.sph(0.06, 12, 8), 0xd62828, 0, tip.y - 3.0, tip.z, { rough: 0.4 }); g.add(float);
+    g.add(M.mesh(G.cyl(0.05, 0.05, 0.08, 12), 0x9aa5b1, 0, 0.35, 0.28, { rough: 0.3, metal: 0.8 }).rotateZ(Math.PI / 2));   // the reel
+    g.userData.float = float; g.userData.baseY = float.position.y;
+    return g;
+  };
+
+  /* your own dolphin, big enough to ride, with a little saddle */
+  M.rideDolphin = function () {
+    var g = group(), body = M.dolphin();
+    body.scale.setScalar(1.8); g.add(body);
+    g.add(M.mesh(G.ell(0.42, 0.08, 0.5, 20), 0xd62828, 0, 0.56, -0.15, FABRIC));
+    g.add(M.mesh(G.ell(0.44, 0.03, 0.52, 20), 0xffd166, 0, 0.53, -0.15, FABRIC));
+    // reins
+    [-1, 1].forEach(function (s) {
+      var r = M.mesh(G.cyl(0.015, 0.015, 1.3, 6), 0x7a4e2d, s * 0.28, 0.45, 0.55, { rough: 0.8 }); r.rotation.x = 1.25; g.add(r);
+    });
+    g.userData.body = body;
+    return g;
+  };
+  function V3(x, y, z) { return new THREE.Vector3(x, y, z); }
+
   var petalGeo = null;
   M.flower = function (color) {
     var g = group();
@@ -733,7 +895,10 @@
     var draw = function () {
       x.fillStyle = '#2f5d50'; x.fillRect(0, 0, 512, 256);
       x.fillStyle = '#ffffff'; x.textAlign = 'center'; x.textBaseline = 'middle';
-      x.font = '100px Amiri, serif';
+      // shrink long Arabic phrases so they fit on the board
+      var size = 100;
+      x.font = size + 'px Amiri, serif';
+      while (size > 40 && x.measureText(arabic).width > 470) { size -= 6; x.font = size + 'px Amiri, serif'; }
       x.fillText(arabic, 256, 115);
       x.font = 'bold 30px Nunito, sans-serif';
       x.fillText(title, 256, 220);

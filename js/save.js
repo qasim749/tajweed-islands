@@ -20,6 +20,10 @@ TI.Save = {
       visited: ['harbor'],
       introDone: false,
       passedTest: false,
+      captainHome: false,   // Mr. Baqara has arrived at his house and gone fishing
+      hasDolphin: false,    // the dolphin he gives you after the Waqf House exam
+      dolphinName: 'Lulu',
+      afraTeased: false,    // Ms. Afra has hinted at her secret way of travelling
       gameMinutes: 7 * 60,  // in-game clock (starts 7:00 am)
       settings: { sound: true, script: 'uthmani', reciter: 'Husary_128kbps' }
     };

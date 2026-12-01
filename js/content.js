@@ -15,7 +15,7 @@
     { id: 'leen', name: 'Leen Aclopips' },
     { id: 'heavylight', name: 'Heavy & Light Volcano' },
     { id: 'ghunnah', name: 'Ghunnah Grove' },
-    { id: 'waqf', name: 'Waqf Lighthouse' },
+    { id: 'waqf', name: 'Mr. Baqara\'s Coastal Waqf House' },
     { id: 'final', name: 'Final Recitation Island' },
     { id: 'wudu', name: 'Wudu Island' },
     { id: 'azan', name: 'Azan Island' },
@@ -46,7 +46,13 @@
     { id: 'madd', x: -30, z: -545, r: 20, grass: 0xeccf8e, built: true, style: 'desert',
       roof: 0xc8553d, board: ['مَدّ', 'Madd Desert'], label: '🐪 Madd Desert' },
     { id: 'leen', x: 65, z: -625, r: 20, grass: 0x74c69d, built: true, style: 'aclopips',
-      roof: 0x2ec4b6, board: ['وْ  يْ', 'Leen Aclopips'], label: '🌿 Leen Aclopips' }
+      roof: 0x2ec4b6, board: ['وْ  يْ', 'Leen Aclopips'], label: '🌿 Leen Aclopips' },
+    { id: 'heavylight', x: -35, z: -705, r: 20, grass: 0x6b9a4f, built: true, style: 'volcano',
+      roof: 0xf4743b, board: ['خُصَّ ضَغْطٍ قِظْ', 'Heavy & Light Volcano'], label: '🌋 Heavy & Light Volcano' },
+    { id: 'ghunnah', x: 60, z: -785, r: 21, grass: 0x5fae5a, built: true, style: 'grove',
+      roof: 0x9b5de5, board: ['نّ  مّ', 'Ghunnah Grove'], label: '🐝 Ghunnah Grove' },
+    { id: 'waqf', x: -35, z: -865, r: 20, grass: 0x86c06c, built: true, style: 'coastal',
+      roof: 0x3a86ff, board: ['وَقْف', 'Coastal Waqf House'], label: '🏠 Mr. Baqara\'s Coastal Waqf House' }
   ];
 
   C.islandName = function (id) {
@@ -834,8 +840,320 @@
     ]
   };
 
+  /* ================= HEAVY & LIGHT VOLCANO ================= */
+  var HL = ['Heavy (Tafkheem)', 'Light (Tarqeeq)'];
+
+  C.heavylight = {
+    id: 'heavylight',
+    title: 'Heavy & Light Volcano',
+    intro: 'Some letters are heavy, like volcanic rock, and some are light, like floating pumice. Read the four stones, learn the lessons, then take the exam.',
+    welcome: 'Welcome to Heavy & Light Volcano! Don\'t worry, it only puffs smoke. Some letters are heavy and fill the mouth, and some are light. Look at the seesaw by the pavilion: the dark rock is heavy and the pumice is light. Read the four stones, then find me at the pavilion with the orange roof.',
+    stones: [
+      { icon: '🪨', name: 'Heavy Letters', translit: 'Tafkheem · always heavy', letters: 'خ ص ض غ ط ق ظ',
+        desc: 'Seven letters are always heavy. The back of the tongue rises and the sound fills the mouth. Remember them with خُصَّ ضَغْطٍ قِظْ. The heaviest four are ص ض ط ظ.' },
+      { icon: '🪶', name: 'Light Letters', translit: 'Tarqeeq · light', letters: 'most letters',
+        desc: 'Most letters are light: the mouth stays relaxed and the sound is thin and bright, like ب ت س ك. An alif follows the letter before it: heavy in قَالَ, light in كَانَ.' },
+      { icon: '🔥', name: 'The Raa', translit: 'sometimes heavy, sometimes light', letters: 'ر',
+        desc: 'Raa with a fatha or damma is heavy: رَبِّ, رُسُل. Raa with a kasra is light: رِجَال. Raa with a sukoon looks at the letter before it.' },
+      { icon: '✨', name: 'The Laam of Allah', translit: 'ٱللَّه', letters: 'لّ',
+        desc: 'The laam in Allah\'s name is heavy after a fatha or damma: قُلْ هُوَ ٱللَّهُ. It is light after a kasra: بِسْمِ ٱللَّهِ.' }
+    ],
+    lessons: [
+      {
+        id: 'hl-intro', title: 'Heavy and Light Letters',
+        note: 'Tafkheem = heavy (mouth full, back of the tongue up). Tarqeeq = light. Always heavy: خ ص ض غ ط ق ظ (خُصَّ ضَغْطٍ قِظْ), even with a kasra. Alif follows the letter before it: قَالَ heavy, كَانَ light.',
+        pages: [
+          { html: '<p>Some letters are <b>heavy</b>. This is called <b>tafkheem</b> (تَفْخِيم). The back of your tongue rises, and the sound <b>fills your mouth</b>, deep like a rumbling volcano. 🌋</p>' +
+              '<p>Seven letters are <b>always heavy</b>. Remember them with this phrase:</p>' +
+              '<p style="text-align:center"><span class="quran big">خُصَّ ضَغْطٍ قِظْ</span></p>' +
+              ex([['خ', 'Khaa'], ['ص', 'Ṣaad'], ['ض', 'Ḍaad'], ['غ', 'Ghayn'], ['ط', 'Ṭaa'], ['ق', 'Qaaf'], ['ظ', 'Ẓaa']]) },
+          { html: '<p>All the other letters are <b>light</b>. This is called <b>tarqeeq</b> (تَرْقِيق): the mouth is relaxed, and the sound is thin and bright, like floating pumice. 🪶</p>' +
+              '<p>Listen to the difference in these pairs:</p>' +
+              ex([['صَ', 'heavy ṣa'], ['سَ', 'light sa']]) + ex([['طَ', 'heavy ṭa'], ['تَ', 'light ta']]) + ex([['قَ', 'heavy qa'], ['كَ', 'light ka']]) },
+          { html: '<p>🔵 <b>Tricky!</b> An <b>alif</b> has no weight of its own. It copies the letter before it:</p>' +
+              ex([['[b]قَالَ[/b]', 'after ق: heavy'], ['[b]كَانَ[/b]', 'after ك: light']]) +
+              '<p>🔵 And the seven heavy letters stay heavy even with a <b>kasra</b>. They are just a little less heavy:</p>' +
+              ex([['[b]قِيلَ[/b]', 'still heavy'], ['[b]خِتَٰمُهُۥ[/b]', 'still heavy']]) }
+        ]
+      },
+      {
+        id: 'hl-raa', title: 'The Raa: heavy or light?',
+        note: 'Raa with fatha or damma = HEAVY: رَبِّ, رُسُل, ٱلصِّرَٰطَ. Raa with kasra = LIGHT: رِجَال, رِزْق. A raa with shaddah follows its own harakah.',
+        pages: [
+          { ayah: '001006', html: '<p>🔥 The <b>raa</b> is special: sometimes heavy, sometimes light. First, look at <b>its own harakah</b>.</p>' +
+              '<p>With a <b>fatha</b> or a <b>damma</b>, the raa is <b>heavy</b>:</p>' +
+              ex([['رَبِّ', '"rabbi" · fatha'], ['رُسُل', '"rusul" · damma'], ['ٱلصِّرَٰطَ', '"aṣ-ṣirāṭ"']]) +
+              '<p>Listen to Al-Fatiha, ayah 6. Hear the heavy raa in <span class="quran">ٱلصِّرَٰطَ</span>.</p>' },
+          { html: '<p>With a <b>kasra</b>, the raa is <b>light</b>:</p>' +
+              ex([['رِجَال', '"rijāl" · men'], ['رِزْق', '"rizq" · provision'], ['ٱلرِّيح', '"ar-rīḥ" · the wind']]) +
+              '<p>🔵 <b>Tricky!</b> A raa with a <b>shaddah</b> follows its own harakah: <span class="quran">ٱلرَّحْمَٰن</span> is heavy, and <span class="quran">ٱلرِّيح</span> is light.</p>' }
+        ]
+      },
+      {
+        id: 'hl-raa2', title: 'Raa with Sukoon & Stopping',
+        note: 'Raa saakin looks BACK: fatha/damma before = heavy (مَرْيَم, قُرْءَان); kasra before = light (فِرْعَوْن). Heavy if the kasra is only a joining kasra (ٱرْجِعِىٓ) or a heavy letter follows (مِرْصَادًا). Stopping: look back past a sukoon; yaa saakin before = light (خَيْرْ).',
+        pages: [
+          { ayah: '108002', html: '<p>When the raa has a <b>sukoon</b>, it has no harakah of its own, so it <b>looks back</b> at the letter before it:</p>' +
+              ex([['مَ[h]رْ[/h]يَم', 'fatha before: heavy'], ['قُ[h]رْ[/h]ءَان', 'damma before: heavy'], ['فِ[h]رْ[/h]عَوْن', 'kasra before: light']]) +
+              '<p>Listen to Al-Kawthar, ayah 2: <span class="quran">فَصَلِّ لِرَبِّكَ وَٱنْحَرْ</span>. The last raa has a fatha before it, so it is heavy.</p>' },
+          { html: '<p>🔵 <b>Tricky!</b> Two cases where a raa saakin after a kasra is still <b>heavy</b>:</p>' +
+              ex([['[b]ٱرْجِعِىٓ[/b]', 'the kasra is only a joining hamza'], ['[b]مِرْصَادًا[/b]', 'a heavy letter (ص) comes right after']]) },
+          { ayah: '097001', html: '<p>🛑 When you <b>stop</b> on a raa, it gets a sukoon. Look back. If the letter before also has a sukoon, look <b>one more letter back</b>:</p>' +
+              ex([['ٱلْقَدْ[h]رِ[/h]', 'stop: qaf has a fatha · heavy'], ['وَٱلْعَصْ[h]رِ[/h]', 'stop: ʿayn has a fatha · heavy'], ['ذِكْ[h]رٌ[/h]', 'stop: dhaal has a kasra · light']]) +
+              '<p>🔵 If a <b>yaa saakin</b> is right before it, the raa is <b>light</b>: <span class="quran">خَيْرٌ</span> → "khayr", light.</p>' +
+              '<p>Listen to Surah Al-Qadr, ayah 1, and hear the heavy raa at the stop.</p>' }
+        ]
+      },
+      {
+        id: 'hl-allah', title: 'The Laam in Allah\'s Name',
+        note: 'Laam in ٱللَّه: after fatha or damma = HEAVY (قُلْ هُوَ ٱللَّهُ, رَسُولُ ٱللَّهِ, نَصْرُ ٱللَّهِ). After kasra = LIGHT (بِسْمِ ٱللَّهِ, لِلَّهِ, ٱلْحَمْدُ لِلَّهِ). Every other laam is light.',
+        pages: [
+          { ayah: '112001', html: '<p>✨ The laam is usually light. But in the name <b>Allah</b>, it is <b>heavy</b> when a <b>fatha</b> or <b>damma</b> comes before it, to honour the name.</p>' +
+              ex([['قُلْ هُوَ [r]ٱللَّهُ[/r]', 'damma before: heavy'], ['رَسُولُ [r]ٱللَّهِ[/r]', 'damma before: heavy'], ['شَهِدَ [r]ٱللَّهُ[/r]', 'fatha before: heavy']]) +
+              '<p>Listen to Al-Ikhlas, ayah 1, and hear the full, heavy "Allāh".</p>' },
+          { ayah: '001001', html: '<p>After a <b>kasra</b>, the laam is <b>light</b>:</p>' +
+              ex([['بِسْمِ ٱللَّهِ', '"bismillāh"'], ['ٱلْحَمْدُ لِلَّهِ', '"al-ḥamdu lillāh"']]) +
+              '<p>🔵 <b>Tricky!</b> You say both every day. Listen to the Basmalah: the laam is thin and light.</p>' }
+        ]
+      }
+    ],
+
+    challenge: [
+      { prompt: 'Which group of letters is always heavy?', options: ['خُصَّ ضَغْطٍ قِظْ', 'قُطْبُ جَدٍّ', 'يَرْمَلُون'], answer: 0,
+        explain: 'خ ص ض غ ط ق ظ are always heavy. قُطْبُ جَدٍّ are the qalqalah letters, and يَرْمَلُون are the idgham letters.' },
+      { prompt: 'What does "tafkheem" mean?', ar: false, options: ['Making a letter heavy', 'Making a letter light', 'Stretching a letter'], answer: 0,
+        explain: 'Tafkheem means heavy: the back of the tongue rises and the sound fills the mouth.' },
+      { prompt: 'Is the highlighted letter heavy or light?', arabic: '[h]ص[/h]َبْرًا', ar: false, options: HL, answer: 0,
+        explain: 'ص is one of the seven heavy letters, so it is always heavy.' },
+      { prompt: 'Is the highlighted alif heavy or light?', arabic: 'كَ[h]ا[/h]نَ', ar: false, options: HL, answer: 1,
+        explain: 'An alif copies the letter before it. ك is light, so the alif is light.' },
+      { prompt: 'Is the highlighted raa heavy or light?', arabic: '[h]رَ[/h]بِّ ٱلْعَٰلَمِينَ', ar: false, options: HL, answer: 0,
+        explain: 'The raa has a fatha, so it is heavy.' },
+      { prompt: 'Is the highlighted raa heavy or light?', arabic: '[h]رِ[/h]جَالٌ', ar: false, options: HL, answer: 1,
+        explain: 'The raa has a kasra, so it is light.' },
+      { prompt: 'Is the highlighted raa heavy or light?', arabic: 'فِ[h]رْ[/h]عَوْنَ', ar: false, options: HL, answer: 1,
+        explain: 'The raa has a sukoon, so look back: ف has a kasra, so the raa is light.' },
+      { prompt: 'You stop on this word. Is the raa heavy or light?', arabic: 'لَيْلَةِ ٱلْقَدْ[h]رِ[/h]', ar: false, options: HL, answer: 0,
+        explain: 'Stopping gives the raa a sukoon. The د before it also has a sukoon, so look one more back: ق has a fatha. Heavy!' },
+      { prompt: 'Is the laam in Allah\'s name heavy or light here?', arabic: 'بِسْمِ [h]ٱللَّهِ[/h]', ar: false, options: HL, answer: 1,
+        explain: 'There is a kasra before it (بِسْمِ), so the laam is light.' },
+      { prompt: 'Is the laam in Allah\'s name heavy or light here?', arabic: 'قُلْ هُوَ [h]ٱللَّهُ[/h] أَحَدٌ', ar: false, options: HL, answer: 0,
+        explain: 'There is a fatha before it (هُوَ), so the laam is heavy.' },
+      { type: 'listen', prompt: 'Listen carefully. Which ayah of Surah Al-Qadr did you hear?', audio: '097001',
+        options: ['إِنَّآ أَنزَلْنَٰهُ فِى لَيْلَةِ ٱلْقَدْرِ', 'وَمَآ أَدْرَىٰكَ مَا لَيْلَةُ ٱلْقَدْرِ', 'سَلَٰمٌ هِىَ حَتَّىٰ مَطْلَعِ ٱلْفَجْرِ'], answer: 0,
+        explain: 'That was ayah 1: "Innā anzalnāhu fī laylatil-qadr". Stopping on ٱلْقَدْرِ gives a heavy raa.' },
+      { type: 'record', prompt: 'Listen, then record yourself. Make the laam of Allah full and heavy!',
+        arabic: 'قُلْ هُوَ [r]ٱللَّهُ[/r] أَحَدٌ', audio: '112001',
+        explain: 'هُوَ ends with a fatha, so ٱللَّهُ is said full and heavy: "huwallāh".' }
+    ]
+  };
+
+  /* ================= GHUNNAH GROVE ================= */
+  var GH = ['Held for 2 counts', 'Not held'];
+
+  C.ghunnah = {
+    id: 'ghunnah',
+    title: 'Ghunnah Grove',
+    intro: 'Listen to the bees: mmmm, nnnn. That humming sound from the nose is ghunnah. Read the four stones, learn the lessons, then take the exam.',
+    welcome: 'Welcome to Ghunnah Grove! Can you hear the bees humming in the trees? Ghunnah is a hum too, and it comes from the nose. Read the four stones, then find me at the pavilion with the purple roof.',
+    stones: [
+      { icon: '👃', name: 'What is Ghunnah?', translit: 'from the nose · 2 counts', letters: 'ن م',
+        desc: 'Ghunnah is a humming sound that comes from the nose (al-khayshūm). Every noon and meem has it. When it is held, it lasts 2 counts.' },
+      { icon: '🌳', name: 'Noon & Meem with Shaddah', translit: 'always held · 2 counts', letters: 'نّ مّ',
+        desc: 'A noon or meem with a shaddah always has a full ghunnah of 2 counts: إِنَّ, ثُمَّ, ٱلنَّاسِ.' },
+      { icon: '🐝', name: 'Held Ghunnah', translit: 'hide, change, merge', letters: 'Ikhfa · Iqlab · Idgham',
+        desc: 'The ghunnah is held 2 counts in Ikhfa, Iqlab and Idgham with ghunnah, and in Ikhfa and Idgham Shafawi: مِن قَبْلِ, مِنۢ بَعْدِ, مَن يَعْمَلْ, لَكُم مَّا.' },
+      { icon: '🍃', name: 'Not Held', translit: 'clear or merged without ghunnah', letters: 'Izhar · ل ر',
+        desc: 'In Izhar, and when noon merges into ل or ر, the ghunnah is not held: مَنْ ءَامَنَ, مِن رَّبِّهِمْ, لَكُمْ دِينُكُمْ.' }
+    ],
+    lessons: [
+      {
+        id: 'gh-intro', title: 'What is Ghunnah?',
+        note: 'Ghunnah = a hum from the nose (al-khayshūm). Every ن and م has it. Held ghunnah = 2 counts. Nose test: hold your nose and say "mmm". If the sound stops, that is ghunnah!',
+        pages: [
+          { html: '<p><b>Ghunnah</b> (غُنَّة) is a <b>humming sound</b> that comes from the <b>nose</b>. You met its home, <span class="quran">ٱلْخَيْشُوم</span>, on Makharij Isle. 👃</p>' +
+              '<p>Every <span class="quran big">ن</span> and <span class="quran big">م</span> has a little ghunnah. Sometimes we <b>hold</b> it for <b>2 counts</b>, like a bee humming: mmmm, nnnn. 🐝</p>' },
+          { html: '<p>🧪 <b>Try the nose test!</b> Hum "mmmm", then gently hold your nose closed. The sound stops! That proves it comes from the nose.</p>' +
+              '<p>Now say "ssss" and hold your nose. It keeps going, because <span class="quran">س</span> has no ghunnah.</p>' +
+              '<p>🔴 In Ms. Afra\'s Color Code, a held ghunnah is <span class="c-red">red</span>, because you hold it.</p>' }
+        ]
+      },
+      {
+        id: 'gh-shaddah', title: 'Noon & Meem with Shaddah',
+        note: 'نّ and مّ ALWAYS have a full ghunnah of 2 counts: إِنَّ, ثُمَّ, عَمَّ, ٱلنَّاسِ, ٱلْجَنَّةِ. Every ayah of Surah An-Nas has a نّ!',
+        pages: [
+          { ayah: '114001', html: '<p>🌳 When <span class="quran">ن</span> or <span class="quran">م</span> has a <b>shaddah</b>, it <b>always</b> has a full ghunnah of <b>2 counts</b>.</p>' +
+              ex([['إِ[r]نَّ[/r]', '"innnna"'], ['ثُ[r]مَّ[/r]', '"thummma"'], ['عَ[r]مَّ[/r]', '"ʿammma"']]) +
+              '<p>Listen to Surah An-Nas, ayah 1. Hear the hum in <span class="quran">ٱلنَّاسِ</span>.</p>' },
+          { ayah: '114004', html: '<p>🐝 A fun fact: <b>every ayah</b> of Surah An-Nas has a noon with a shaddah!</p>' +
+              ex([['ٱل[r]نَّ[/r]اسِ', 'ayahs 1, 2, 3, 5, 6'], ['ٱلْخَ[r]نَّ[/r]اسِ', 'ayah 4'], ['ٱلْجِ[r]نَّ[/r]ةِ', 'ayah 6']]) +
+              '<p>🔵 <b>Tricky!</b> Don\'t rush it. "an-nās" ❌ → "an-nnnās" ✅. Listen to ayah 4.</p>' }
+        ]
+      },
+      {
+        id: 'gh-held', title: 'Where Ghunnah is Held',
+        note: 'Held 2 counts: Ikhfa (مِن قَبْلِ), Iqlab (مِنۢ بَعْدِ), Idgham with ghunnah ي ن م و (مَن يَعْمَلْ), Ikhfa Shafawi (تَرْمِيهِم بِحِجَارَةٍ), Idgham Shafawi (لَكُم مَّا). NOT held: Izhar (مَنْ ءَامَنَ), Idgham into ل ر (مِن رَّبِّهِمْ), Izhar Shafawi (لَكُمْ دِينُكُمْ).',
+        pages: [
+          { ayah: '105004', html: '<p>Remember the rules from Noon Saakin and Meem Saakin Islands? Ghunnah is <b>held for 2 counts</b> when the noon or meem is <b>hidden, changed or merged with ghunnah</b>:</p>' +
+              ex([['مِ[r]ن[/r] قَبْلِ', 'Ikhfa'], ['مِ[r]نۢ[/r] بَعْدِ', 'Iqlab'], ['مَ[r]ن[/r] يَعْمَلْ', 'Idgham with ghunnah']]) +
+              ex([['تَرْمِيهِ[r]م[/r] بِحِجَارَةٍ', 'Ikhfa Shafawi'], ['لَكُ[r]م[/r] مَّا', 'Idgham Shafawi']]) +
+              '<p>Listen to Al-Fil, ayah 4: hear the meem hide before the ب.</p>' },
+          { ayah: '109006', html: '<p>🍃 The ghunnah is <b>not held</b> when the letter is said <b>clearly</b>, or when the noon merges into <span class="quran">ل</span> or <span class="quran">ر</span>:</p>' +
+              ex([['[b]مَنْ ءَامَنَ[/b]', 'Izhar'], ['[b]مِن رَّبِّهِمْ[/b]', 'Idgham without ghunnah'], ['[b]لَكُمْ دِينُكُمْ[/b]', 'Izhar Shafawi']]) +
+              '<p>Listen to Al-Kafirun, ayah 6: <span class="quran">لَكُمْ دِينُكُمْ</span>. The meem is clear and quick.</p>' }
+        ]
+      },
+      {
+        id: 'gh-weight', title: 'Heavy or Light Ghunnah',
+        note: 'In Ikhfa, the ghunnah copies the weight of the NEXT letter. Before a heavy letter (ص ض ط ظ ق) it is heavy: يَنطِقُ, مِن قَبْلِ, أَنصَارٍ. Before a light letter it is light: أَنتُمْ, مِن كُلِّ.',
+        pages: [
+          { ayah: '053003', html: '<p>🌋 Remember Heavy & Light Volcano? In <b>Ikhfa</b>, the hidden ghunnah <b>copies the weight</b> of the letter that comes next.</p>' +
+              '<p>Before a <b>heavy</b> letter, the ghunnah is heavy and deep:</p>' +
+              ex([['يَ[r]ن[/r]طِقُ', 'before ط · heavy'], ['مِ[r]ن[/r] قَبْلِ', 'before ق · heavy'], ['أَ[r]ن[/r]صَارٍ', 'before ص · heavy']]) +
+              '<p>Listen to An-Najm, ayah 3: <span class="quran">وَمَا يَنطِقُ عَنِ ٱلْهَوَىٰٓ</span>.</p>' },
+          { html: '<p>Before a <b>light</b> letter, the ghunnah is light and bright:</p>' +
+              ex([['أَ[r]ن[/r]تُمْ', 'before ت · light'], ['مِ[r]ن[/r] كُلِّ', 'before ك · light'], ['يُ[r]ن[/r]فِقُونَ', 'before ف · light']]) +
+              '<p>🔵 <b>Tricky!</b> Your mouth gets ready for the next letter <b>while</b> you hum. That is why the hum takes its weight.</p>' }
+        ]
+      }
+    ],
+
+    challenge: [
+      { prompt: 'Where does ghunnah come from?', ar: false, options: ['The nose', 'The throat', 'The lips'], answer: 0,
+        explain: 'Ghunnah comes from the nose, al-khayshūm. Hold your nose and the hum stops!' },
+      { prompt: 'How long is a held ghunnah?', ar: false, options: ['2 counts', '6 counts', 'No length at all'], answer: 0,
+        explain: 'A held ghunnah lasts 2 counts.' },
+      { prompt: 'Which two letters always have a full ghunnah when they have a shaddah?', options: ['نّ مّ', 'قّ طّ', 'لّ رّ'], answer: 0,
+        explain: 'Noon and meem with a shaddah always have a full ghunnah of 2 counts.' },
+      { prompt: 'Is the ghunnah on the highlighted letter held?', arabic: 'إِ[h]نَّ[/h] ٱللَّهَ', ar: false, options: GH, answer: 0,
+        explain: 'A noon with a shaddah always has a held ghunnah of 2 counts.' },
+      { prompt: 'Is the ghunnah on the highlighted letter held?', arabic: 'مَ[h]نْ[/h] ءَامَنَ', ar: false, options: GH, answer: 1,
+        explain: 'A hamza comes after the noon saakin, so it is Izhar: say the noon clearly, without holding the ghunnah.' },
+      { prompt: 'Is the ghunnah on the highlighted letter held?', arabic: 'مِ[h]نۢ[/h] بَعْدِ', ar: false, options: GH, answer: 0,
+        explain: 'Noon before ب is Iqlab: it changes to a meem with a held ghunnah.' },
+      { prompt: 'Is the ghunnah on the highlighted letter held?', arabic: 'مِ[h]ن[/h] رَّبِّهِمْ', ar: false, options: GH, answer: 1,
+        explain: 'Noon merging into ر is Idgham without ghunnah, so there is no held hum.' },
+      { prompt: 'Is the ghunnah on the highlighted letter held?', arabic: 'وَلَكُ[h]م[/h] مَّا كَسَبْتُمْ', ar: false, options: GH, answer: 0,
+        explain: 'Meem saakin before another meem is Idgham Shafawi, with a held ghunnah.' },
+      { prompt: 'Is the hidden ghunnah heavy or light here?', arabic: 'وَمَا يَ[h]ن[/h]طِقُ', ar: false, options: ['Heavy', 'Light'], answer: 0,
+        explain: 'The next letter is ط, a heavy letter, so the ghunnah is heavy.' },
+      { prompt: 'Is the hidden ghunnah heavy or light here?', arabic: 'أَ[h]ن[/h]تُمْ', ar: false, options: ['Heavy', 'Light'], answer: 1,
+        explain: 'The next letter is ت, a light letter, so the ghunnah is light.' },
+      { type: 'listen', prompt: 'Listen carefully. Which ayah of Surah An-Nas did you hear?', audio: '114004',
+        options: ['مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ', 'مَلِكِ ٱلنَّاسِ', 'إِلَٰهِ ٱلنَّاسِ'], answer: 0,
+        explain: 'That was ayah 4: "Min sharril-waswāsil-khannās". Hear the hum in ٱلْخَنَّاسِ.' },
+      { type: 'record', prompt: 'Listen, then record yourself. Hum the نّ of إِنَّ for 2 counts!',
+        arabic: 'إِ[r]نَّ[/r] شَانِئَكَ هُوَ ٱلْأَبْتَرُ', audio: '108003',
+        explain: 'Hold the ghunnah of إِنَّ for 2 counts. And when you stop on ٱلْأَبْتَرْ, the raa is heavy, because of the fatha on the ت!' }
+    ]
+  };
+
+  /* ================= MR. BAQARA'S COASTAL WAQF HOUSE ================= */
+  var SIGNS = ['Must stop', 'Do not stop', 'Stop or continue, both are fine', 'Better to continue', 'Better to stop', 'Stop at one of the two, not both'];
+
+  C.waqf = {
+    id: 'waqf',
+    title: 'Mr. Baqara\'s Coastal Waqf House',
+    intro: 'Waqf means stopping. Every sailor needs to know where to stop, and so does every reciter! Read the five stones, learn the lessons, then take the exam.',
+    welcome: 'Welcome to Mr. Baqara\'s Coastal Waqf House! Even our captain knows when to stop: he stops at home. 😊 Waqf means stopping, and the Quran has little signs that tell us where. Read the five stones, then find me at the pavilion with the blue roof.',
+    stones: [
+      { icon: '🛑', name: 'Must Stop', translit: 'Waqf Lazim', letters: 'ۘ (مـ)',
+        desc: 'A small meem means you must stop here. If you join the words, the meaning can change: فَلَا يَحْزُنكَ قَوْلُهُمْ ۘ إِنَّا نَعْلَمُ.' },
+      { icon: '⛔', name: 'Do Not Stop', translit: 'lā', letters: 'ۙ (لا)',
+        desc: 'لا means "no": don\'t stop here. If you run out of breath, go back a little and start again.' },
+      { icon: '⚖️', name: 'Either Is Fine', translit: 'jāʾiz', letters: 'ۚ (ج)',
+        desc: 'ج means stopping and continuing are both fine.' },
+      { icon: '➡️', name: 'Better to Continue', translit: 'al-waṣlu awlā', letters: 'ۖ (صلى)',
+        desc: 'صلى means you may stop, but continuing is better.' },
+      { icon: '⚓', name: 'Better to Stop', translit: 'al-waqfu awlā', letters: 'ۗ (قلى)',
+        desc: 'قلى means you may continue, but stopping is better.' }
+    ],
+    lessons: [
+      {
+        id: 'wq-intro', title: 'What is Waqf?',
+        note: 'Waqf = stopping at the end of a word to take a breath. The circle ۝ marks the end of an ayah: stopping there is Sunnah. The Prophet ﷺ recited ayah by ayah, stopping at each one (Umm Salamah, Tirmidhi).',
+        pages: [
+          { ayah: '001002', html: '<p><b>Waqf</b> (وَقْف) means <b>stopping</b>: pausing at the end of a word to take a breath before you go on. ⚓</p>' +
+              '<p>The circle with a number marks the <b>end of an ayah</b>. Stopping there is <b>Sunnah</b>. Umm Salamah رضي الله عنها said the Prophet ﷺ recited <b>ayah by ayah</b>, stopping at the end of each one. (Tirmidhi)</p>' +
+              '<p>Listen to Al-Fatiha, ayah 2, and hear the reciter stop at the end.</p>' },
+          { html: '<p>🔵 <b>Tricky!</b> Never stop in the <b>middle of a word</b>, and try not to stop where it changes the meaning.</p>' +
+              ex([['[b]وَلَا تَقْرَبُوا۟ ٱلصَّلَوٰةَ[/b]', '❌ stopping here would mean<br>"do not come near prayer"!']]) +
+              '<p>The ayah goes on: "...while you are not in a clear state of mind". So we keep reading to finish the meaning.</p>' }
+        ]
+      },
+      {
+        id: 'wq-how', title: 'How to Stop',
+        note: 'When you stop, the last letter gets a sukoon: ٱلدِّينِ → ٱلدِّينْ. Fathatan ـًا becomes a long alif: تَوَّابًا → "tawwābā". Taa marbuta ة becomes a soft haa: ٱلْقَارِعَةُ → "al-qāriʿah". Madd ʿArid and Madd Leen can stretch 2, 4 or 6.',
+        pages: [
+          { ayah: '112004', html: '<p>When you stop, the last letter usually gets a <b>sukoon</b>. Drop the final vowel:</p>' +
+              ex([['أَحَدٌ', 'stop: "aḥad"'], ['ٱلدِّينِ', 'stop: "ad-dīn"'], ['ٱلصَّمَدُ', 'stop: "aṣ-ṣamad"']]) +
+              '<p>🔴 Remember Madd ʿArid and Madd Leen? They happen right here, when you stop!</p>' +
+              '<p>Listen to the end of Al-Ikhlas.</p>' },
+          { ayah: '110003', html: '<p>🔵 <b>Tricky!</b> Two endings change in a special way:</p>' +
+              ex([['تَوَّابًۢا', 'fathatan → alif<br>stop: "tawwābā"'], ['ٱلْقَارِعَةُ', 'ة → soft haa<br>stop: "al-qāriʿah"']]) +
+              '<p>Listen to the end of Surah An-Naṣr: <span class="quran">إِنَّهُۥ كَانَ تَوَّابًۢا</span>.</p>' }
+        ]
+      },
+      {
+        id: 'wq-signs', title: 'The Stop Signs',
+        note: 'Stop signs above the words: ۘ مـ = must stop · ۙ لا = don\'t stop · ۚ ج = either is fine · ۖ صلى = better to continue · ۗ قلى = better to stop · ۛ ∴ ∴ = stop at one of the two, not both.',
+        pages: [
+          { ayah: '036076', html: '<p>The Quran has small <b>stop signs</b> written above the words, like road signs for your recitation. 🚦</p>' +
+              ex([['ۘ', '<b>مـ</b>: must stop'], ['ۙ', '<b>لا</b>: do not stop'], ['ۚ', '<b>ج</b>: either is fine']]) +
+              ex([['ۖ', '<b>صلى</b>: better to continue'], ['ۗ', '<b>قلى</b>: better to stop']]) +
+              '<p>🛑 Listen to Ya-Sin, ayah 76: <span class="quran">فَلَا يَحْزُنكَ قَوْلُهُمْ ۘ إِنَّا نَعْلَمُ</span>. You <b>must</b> stop after قَوْلُهُمْ, otherwise it sounds as if "We know…" is what they said!</p>' },
+          { ayah: '002002', html: '<p>🔵 <b>Tricky!</b> Three dots <span class="quran big">ۛ</span> come in <b>pairs</b>. Stop at <b>one</b> of them, but not both:</p>' +
+              '<p style="text-align:center"><span class="quran big">ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ</span></p>' +
+              ex([['لَا رَيْبَ ۛ', 'stop here…'], ['فِيهِ ۛ', '…or here']]) +
+              '<p>Listen to Al-Baqarah, ayah 2.</p>' }
+        ]
+      },
+      {
+        id: 'wq-breath', title: 'Out of Breath?',
+        note: 'If you run out of breath in a bad place, stop, then go back a word or two and start again from a place that makes sense (ibtidāʾ). Plan your breath: stop at ayah ends and at the signs.',
+        pages: [
+          { html: '<p>🌊 Sometimes an ayah is long and you <b>run out of breath</b> in the middle. That\'s okay!</p>' +
+              '<p>Stop, take a breath, then <b>go back</b> a word or two and start again from a place that makes sense. Starting again is called <b>ibtidāʾ</b> (ٱبْتِدَاء).</p>' },
+          { html: '<p>⚓ Mr. Baqara\'s sailor tip: "Plan your stops like a captain plans his harbors!" Breathe at the <b>ends of ayahs</b> and at the <b>stop signs</b>, and you will never get stuck at sea.</p>' +
+              '<p>🔵 <b>Tricky!</b> Don\'t start again in the middle of a phrase. Go back to where the phrase begins, so the meaning stays whole. After the must-stop sign in Ya-Sin 76, for example, you start fresh at <span class="quran">إِنَّا نَعْلَمُ</span>.</p>' }
+        ]
+      }
+    ],
+
+    challenge: [
+      { prompt: 'What does "waqf" mean?', ar: false, options: ['Stopping', 'Stretching', 'Merging'], answer: 0,
+        explain: 'Waqf means stopping at the end of a word to take a breath.' },
+      { prompt: 'Where is stopping Sunnah?', ar: false, options: ['At the end of an ayah', 'In the middle of a word', 'After every letter'], answer: 0,
+        explain: 'The Prophet ﷺ recited ayah by ayah, stopping at the end of each one.' },
+      { prompt: 'How do you say this word when you stop on it?', arabic: 'إِنَّهُۥ كَانَ [h]تَوَّابًۢا[/h]', ar: false,
+        options: ['"tawwābā"', '"tawwāban"', '"tawwāb"'], answer: 0,
+        explain: 'Fathatan turns into a long alif when you stop: "tawwābā".' },
+      { prompt: 'How do you say this word when you stop on it?', arabic: '[h]ٱلْقَارِعَةُ[/h]', ar: false,
+        options: ['"al-qāriʿah"', '"al-qāriʿatu"', '"al-qāriʿat"'], answer: 0,
+        explain: 'Taa marbuta becomes a soft haa when you stop: "al-qāriʿah".' },
+      { prompt: 'What does this sign mean?', arabic: '[h]ۘ[/h]', ar: false, options: SIGNS, answer: 0,
+        explain: 'The small meem (مـ) means you must stop.' },
+      { prompt: 'What does this sign mean?', arabic: '[h]ۙ[/h]', ar: false, options: SIGNS, answer: 1,
+        explain: 'لا means do not stop here.' },
+      { prompt: 'What does this sign mean?', arabic: '[h]ۚ[/h]', ar: false, options: SIGNS, answer: 2,
+        explain: 'ج means stopping and continuing are both fine.' },
+      { prompt: 'What does this sign mean?', arabic: '[h]ۖ[/h]', ar: false, options: SIGNS, answer: 3,
+        explain: 'صلى means continuing is better.' },
+      { prompt: 'What does this sign mean?', arabic: '[h]ۗ[/h]', ar: false, options: SIGNS, answer: 4,
+        explain: 'قلى means stopping is better.' },
+      { prompt: 'What do the paired three dots mean?', arabic: 'لَا رَيْبَ [h]ۛ[/h] فِيهِ [h]ۛ[/h]', ar: false, options: SIGNS, answer: 5,
+        explain: 'Stop at one of the two places, but not at both.' },
+      { type: 'listen', prompt: 'Listen carefully. Which ayah of Al-Ikhlas did you hear?', audio: '112002',
+        options: ['ٱللَّهُ ٱلصَّمَدُ', 'لَمْ يَلِدْ وَلَمْ يُولَدْ', 'وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ'], answer: 0,
+        explain: 'That was ayah 2: "Allāhuṣ-ṣamad". When you stop, the دُ becomes دْ, with a qalqalah bounce!' },
+      { type: 'record', prompt: 'Listen, then record yourself. Stop on تَوَّابًا with a long alif!',
+        arabic: 'فَسَبِّحْ بِحَمْدِ رَبِّكَ وَٱسْتَغْفِرْهُ ۚ إِنَّهُۥ كَانَ تَوَّا[r]بًۢا[/r]', audio: '110003',
+        explain: 'You may stop at the ج sign or keep going. At the end, stop on "tawwābā" with a long alif.' }
+    ]
+  };
+
   /* Islands that have lessons, by id */
-  C.ISLANDS = { starter: C.starter, makharij: C.makharij, noon: C.noon, meem: C.meem, qalqalah: C.qalqalah, madd: C.madd, leen: C.leen };
+  C.ISLANDS = { starter: C.starter, makharij: C.makharij, noon: C.noon, meem: C.meem, qalqalah: C.qalqalah, madd: C.madd, leen: C.leen, heavylight: C.heavylight, ghunnah: C.ghunnah, waqf: C.waqf };
 
   C.findLesson = function (id) {
     var found = null;
@@ -888,6 +1206,47 @@
         { at: 0.78, who: 'captain', text: 'Mmm-oo. That was a soft leen moo. Very gentle.', fx: 'moo', dur: 5 },
         { at: 0.86, who: 'captain', text: 'Land ahoy! Leen Aclopips! Look at those windmill flowers spin!', fx: 'bell', dur: 5 },
         { at: 0.93, who: 'afra', text: 'Read the three signs, then come and find me at the pavilion.', dur: 5 }
+      ];
+    }
+    if (to === 'waqf') {
+      return [
+        { at: 0.02, who: 'captain', text: 'Bismillah! And this trip is special. We are sailing to MY house!', fx: 'bell', dur: 6 },
+        { at: 0.09, who: 'afra', text: 'Let\'s say the travel dua: "Subḥānalladhī sakhkhara lanā hādhā wa mā kunnā lahu muqrinīn, wa innā ilā rabbinā lamunqalibūn."', dur: 9 },
+        { at: 0.21, who: 'captain', text: 'A little house by the sea, with a lamp tower so I can always find my way home. And the best fishing beach in all the islands!', dur: 8 },
+        { at: 0.32, who: 'afra', text: 'Waqf means stopping. A good sailor knows where to stop, and a good reciter does too!', dur: 7 },
+        { at: 0.43, who: 'captain', text: 'Dolphins! Look, that one has followed us since the very first trip. I think she has chosen you.', fx: 'dolphins', dur: 7 },
+        { at: 0.55, who: 'afra', text: 'The Prophet ﷺ recited ayah by ayah, stopping at the end of each one, so every word could be heard clearly.', dur: 8 },
+        { at: 0.67, who: 'captain', text: 'Moo! My cow knows we are nearly home. She can smell her hay!', fx: 'moo', dur: 5 },
+        { at: 0.78, who: 'captain', text: 'I have sailed for so many years… maybe it is time this old captain stopped too. A waqf of my own!', dur: 7 },
+        { at: 0.87, who: 'captain', text: 'Land ahoy! Home sweet home!', fx: 'bell', dur: 5 }
+      ];
+    }
+    if (to === 'ghunnah') {
+      return [
+        { at: 0.02, who: 'captain', text: 'Bismillah! Set sail for Ghunnah Grove!', fx: 'bell', dur: 5 },
+        { at: 0.09, who: 'afra', text: 'Let\'s say the travel dua: "Subḥānalladhī sakhkhara lanā hādhā wa mā kunnā lahu muqrinīn, wa innā ilā rabbinā lamunqalibūn."', dur: 9 },
+        { at: 0.21, who: 'captain', text: 'Ghunnah Grove is the greenest island of all. Thick trees, and bees everywhere. Bring your sweet tooth, there is honey!', dur: 7 },
+        { at: 0.32, who: 'afra', text: 'Ghunnah is a hum from the nose, like a bee: mmmm, nnnn. Try holding your nose while you hum. The sound stops!', dur: 8 },
+        { at: 0.43, who: 'captain', text: 'Dolphins! Listen, they are humming too. Mmm-hmm!', fx: 'dolphins', dur: 6 },
+        { at: 0.54, who: 'afra', text: 'Did you know there is a whole surah named after bees? Surah An-Naḥl. Allah taught the bee to build its home and make honey that is a healing for people.', dur: 9 },
+        { at: 0.67, who: 'afra', text: 'And in Surah An-Nas, every single ayah has a noon with a shaddah. That is a lot of humming!', dur: 7 },
+        { at: 0.78, who: 'captain', text: 'Mmmmmmoooo! A moo with a full ghunnah. Two counts, girl!', fx: 'moo', dur: 5 },
+        { at: 0.86, who: 'captain', text: 'Land ahoy! Ghunnah Grove! Mind the bees, they are friendly.', fx: 'bell', dur: 5 },
+        { at: 0.93, who: 'afra', text: 'Read the four stones, then come and find me at the pavilion.', dur: 5 }
+      ];
+    }
+    if (to === 'heavylight') {
+      return [
+        { at: 0.02, who: 'captain', text: 'Bismillah! Set sail for Heavy & Light Volcano!', fx: 'bell', dur: 5 },
+        { at: 0.09, who: 'afra', text: 'Let\'s say the travel dua: "Subḥānalladhī sakhkhara lanā hādhā wa mā kunnā lahu muqrinīn, wa innā ilā rabbinā lamunqalibūn."', dur: 9 },
+        { at: 0.21, who: 'captain', text: 'Can you see the smoke on the horizon? Don\'t worry, the volcano only puffs. It hasn\'t erupted in years!', dur: 7 },
+        { at: 0.32, who: 'afra', text: 'Some letters are heavy and fill the mouth, like ص and ق. Others are light, like س and ك. Listen: ṣa… sa. Qa… ka.', dur: 8 },
+        { at: 0.43, who: 'captain', text: 'Dolphins! That big one splashed heavily. And that little one barely made a ripple!', fx: 'dolphins', dur: 6 },
+        { at: 0.54, who: 'afra', text: 'There is something beautiful about the name ٱللَّه. After a fatha or damma, we say it full and heavy, out of respect: قُلْ هُوَ ٱللَّهُ.', dur: 9 },
+        { at: 0.66, who: 'afra', text: 'Volcanoes make two kinds of rock: heavy dark basalt, and pumice so light it floats on the sea. You will see both!', dur: 8 },
+        { at: 0.77, who: 'captain', text: 'MOOO! That was a heavy moo. Tafkheem, girl!', fx: 'moo', dur: 5 },
+        { at: 0.86, who: 'captain', text: 'Land ahoy! Heavy & Light Volcano! Mind the warm sand, it\'s black!', fx: 'bell', dur: 5 },
+        { at: 0.93, who: 'afra', text: 'Read the four stones, then come and find me at the pavilion.', dur: 5 }
       ];
     }
     if (to === 'qalqalah') {

@@ -67,8 +67,43 @@ Then open http://localhost:8000.
 
 ## Stage 6: Madd Desert & Leen Aclopips
 - **Madd Desert:** sand dunes, cacti, an oasis, a red-roofed pavilion and five stones (Natural, Muttasil, Munfasil, Lazim, ʿArid). 5 lessons covering counts, the dagger alif, the madda sign, نٓ / الٓمٓ (Madd Lazim) and stopping. 12-question exam.
-- **Leen Aclopips** (a new island): nature merged with inventions. It has trees with metal trunks and solar-panel leaves, wind-turbine flowers that spin faster in windy weather, glass garden domes, and night-glowing bulbs. 3 signs (Leen Waw, Leen Yaa, Madd Leen), 3 lessons built around Surah Quraysh (with its story), and an 11-question exam that earns the ticket to Heavy & Light Volcano (coming soon).
+- **Leen Aclopips** (a new island): nature merged with inventions. It has trees with metal trunks and solar-panel leaves, wind-turbine flowers that spin faster in windy weather, glass garden domes, and night-glowing bulbs. 3 signs (Leen Waw, Leen Yaa, Madd Leen), 3 lessons built around Surah Quraysh (with its story), and an 11-question exam that earns the ticket to Heavy & Light Volcano.
 - Every island's lessons now use Ms. Afra's Color Code (red = hold/stretch, blue = tricky). The key is shown on every lesson menu and in the notebook.
+
+## Stage 7: Heavy & Light Volcano
+- A volcanic island with **black sand**, a smoking volcano with glowing, pulsing lava (brighter at night), steam vents, an orange-roofed pavilion (خُصَّ ضَغْطٍ قِظْ) and **four stones**: Heavy Letters, Light Letters, The Raa, and The Laam of Allah
+- A **seesaw** by the pavilion: a heavy basalt rock sinks and a light pumice stone rises. Pumice also floats on the waves in the shallows.
+- 4 lessons: Heavy and Light Letters (and the alif that copies the letter before it), The Raa: heavy or light?, Raa with Sukoon & Stopping (ٱرْجِعِىٓ, مِرْصَادًا, ٱلْقَدْرْ, خَيْرْ), and The Laam in Allah's Name
+- A 12-question exam (spot heavy or light, listen to Al-Qadr 1, record Al-Ikhlas 1) that earns the ticket to Ghunnah Grove
+- Ferry dialogue about basalt and pumice, and the "heavy moo"
+
+## Stage 8: Ghunnah Grove
+- The greenest island: a ring of big shady trees, red mushrooms, lots of flowers, two **beehives** hanging from branches, and wooden bee boxes with a jar of honey. A purple-roofed pavilion (نّ مّ) and **four stones**: What is Ghunnah?, Noon & Meem with Shaddah, Held Ghunnah, and Not Held
+- **Bees** fly loops around their hives by day (they go home at night and in the rain), and you can **hear them hum** as you walk closer
+- 4 lessons: What is Ghunnah? (with the nose test), Noon & Meem with Shaddah (every ayah of An-Nas has a نّ), Where Ghunnah is Held (a review of the Noon and Meem rules), and Heavy or Light Ghunnah (the ikhfa ghunnah copies the next letter's weight)
+- A 12-question exam (listen to An-Nas 4, record Al-Kawthar 3) that earns the ticket to Mr. Baqara's Coastal Waqf House
+- Ferry story about Surah An-Naḥl (the Bees) and the "ghunnah moo"
+
+## Stage 9: Mr. Baqara's Coastal Waqf House
+- **The captain's home:** a whitewashed cottage with a red roof, blue door and shutters, flower boxes, a smoking chimney and a red-and-white lamp tower. The windows and lamp glow at night. There are also drying fishing nets, a rowboat and crates on the beach, and hay and a water trough for the cow.
+- **He's home!** On your first visit, Captain Baqara says he's home, then walks off to fish on the beach. While you are there, he sometimes catches something (a fish, a tiny fish he lets go, an old boot…). He will still sail you to other islands until you pass the exam.
+- A blue-roofed pavilion (وَقْف) and **five stones** for the stop signs: مـ Must Stop, لا Do Not Stop, ج Either Is Fine, صلى Better to Continue, قلى Better to Stop
+- 4 lessons: What is Waqf? (stopping at ayah ends is Sunnah, and stopping in the wrong place can change the meaning), How to Stop (sukoon, fathatan → alif, ة → haa), The Stop Signs (including the paired ∴ dots in Al-Baqarah 2, and the must-stop in Ya-Sin 76), and Out of Breath? (going back and starting again)
+- A 12-question exam (listen to Al-Ikhlas 2, record An-Naṣr 3)
+- **Your own dolphin:** after the exam, the captain retires at home and gives you the dolphin that followed the ferry on every trip. You choose her name (Lulu, Nur, Bahr or Zarqa).
+  - She waits beside the pier of every island. Walk to the pier and choose **🐬 Ride**.
+  - **Swim freely** across the sea: WASD or the joystick to steer, Shift to go fast, and E / ✋ for a **splash jump**. Swim up to any island's pier to land. You can land on the Harbor and any island you have a ticket for (or have visited).
+  - From then on, the captain, his cow and the ferry stay at his house. Visit him for a chat!
+
+## Story notes (for future islands)
+- **Ms. Afra's secret:** after you get the dolphin, Ms. Afra is somehow already waiting on every island. The first time you land by dolphin, she teases: "That is a secret! I will tell you later."
+- **The reveal comes 2 islands later**, on **Wudu Island** (Waqf House → Final Recitation Island → Wudu Island). There she explains she travels through a **secret tunnel system** under the islands. Don't reveal it earlier.
+
+### Tiny details
+- **Fireflies** come out at night on the islands, but not in the rain
+- A low **volcano rumble** gets louder as you walk toward the volcano
+- Pavilion boards shrink long Arabic phrases so they fit
+- The sea now reaches farther south, so the next islands get proper turquoise shallows
 
 To add a new island later: add its lessons and challenge to `js/content.js` (and to `C.ISLANDS`), and mark it `built: true` in `C.MAP`.
 

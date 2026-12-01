@@ -1,7 +1,8 @@
 /* Tajweed Islands – sound
    Nature only, no music and no game beeps:
    ocean surf and rolling waves, wind gusts, rain and droplets, songbirds by day,
-   seagulls at sea, crickets at night, sandy footsteps, the cow bell and the cow.
+   seagulls at sea, crickets at night, sandy footsteps, the cow bell and the cow,
+   humming bees in Ghunnah Grove and the volcano's rumble.
    Everything is generated live in the browser. Quran recitation and the azan are real recordings. */
 (function () {
   var A = TI.Audio = { ctx: null, enabled: true, cur: null };
@@ -25,6 +26,16 @@
     A.wind = loop(A.pink, 'bandpass', 600, 0.8);    // gusty wind
     A.leaves = loop(A.white, 'highpass', 5000, 0.5); // palm leaves rustling in the wind
     A.rain = loop(A.white, 'bandpass', 3500, 0.4);  // steady rain hiss
+    A.rumble = loop(A.brown, 'lowpass', 70, 0.7);   // deep volcano rumble
+
+    // bees: a buzzing sawtooth with a slow wobble in pitch, softened by a filter
+    var bo = c.createOscillator(); bo.type = 'sawtooth'; bo.frequency.value = 215;
+    var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.5; lg.gain.value = 9;
+    lfo.connect(lg); lg.connect(bo.frequency);
+    var bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 520; bf.Q.value = 1.4;
+    var bg = c.createGain(); bg.gain.value = 0;
+    bo.connect(bf); bf.connect(bg); bg.connect(A.master); bo.start(); lfo.start();
+    A.buzz = { g: bg, o: bo };
 
     document.addEventListener('pointerdown', A.resume);
     document.addEventListener('keydown', A.resume);
@@ -87,6 +98,12 @@
 
     // rain
     A.rain.g.gain.setTargetAtTime(env.rain * 0.09, t, 0.6);
+
+    // bees humming near their hives, and the volcano's low rumble
+    var bees = env.land ? (env.bees || 0) : 0;
+    A.buzz.g.gain.setTargetAtTime(bees * bees * 0.03 * (0.8 + 0.2 * Math.sin(t * 1.7)), t, 0.3);
+    A.buzz.o.frequency.setTargetAtTime(205 + 25 * Math.sin(t * 0.9) * Math.sin(t * 0.37), t, 0.2);
+    A.rumble.g.gain.setTargetAtTime((env.rumble || 0) * 0.35 * (0.7 + 0.3 * Math.sin(t * 0.5)), t, 0.8);
     if (env.rain > 0.1) {
       T.drop -= dt;
       while (T.drop <= 0) { droplet(env.rain); T.drop += 0.03 + Math.random() * 0.12 / env.rain; }

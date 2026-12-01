@@ -47,13 +47,19 @@
 
     W.lamps = [];
     W.spinners = [];
+    W.smokes = [];   // rising puffs (volcano, steam vents)
+    W.lavas = [];    // glowing lava that pulses
+    W.bobbers = [];  // things floating on the sea
+    W.bees = [];     // bees buzzing around hives
+    W.hums = [];     // where bees hum (for the sound)
+    W.rumbles = [];  // where the volcano rumbles (for the sound)
     W.foams = [];
     W.grassTime = { value: 0 }; W.grassWind = { value: 0.3 };
     W.weather = { state: 'clear', timer: 240, cur: Object.assign({}, WEATHER.clear) };
     W.pmrem = new THREE.PMREMGenerator(r);
     W.envTimer = 0;
 
-    buildSky(); buildWater(); buildIslands(); buildClouds(); buildRain(); buildLife();
+    buildSky(); buildWater(); buildIslands(); buildClouds(); buildRain(); buildLife(); buildFireflies();
 
     window.addEventListener('resize', function () {
       W.camera.aspect = window.innerWidth / window.innerHeight;
@@ -111,11 +117,14 @@
     W.scene.environment = W.envRT.texture;
   }
 
+  var SEA_Z = -400;   // centre of the sea along z
+
   /* ---------- the sea: reflective, rippled, see-through in the shallows ---------- */
   function buildWater() {
-    var geo = new THREE.PlaneGeometry(1100, 1100, 160, 160);
+    // covers z from +300 down to -1100, so far-away islands still get shallows
+    var geo = new THREE.PlaneGeometry(1100, 1400, 160, 196);
     geo.rotateX(-Math.PI / 2);
-    geo.translate(0, 0, -250);
+    geo.translate(0, 0, SEA_Z);
     var p = geo.attributes.position, n = p.count;
     var colors = new Float32Array(n * 3), alpha = new Float32Array(n);
     W.waterBase = new Float32Array(n * 2);
@@ -150,23 +159,27 @@
     W.water.receiveShadow = true;
     W.scene.add(W.water);
     // the sea floor, seen through the clear water
-    var floor = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1100), new THREE.MeshStandardMaterial({ color: SEABED, roughness: 1 }));
-    floor.rotation.x = -Math.PI / 2; floor.position.set(0, -3.3, -250);
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(1100, 1400), new THREE.MeshStandardMaterial({ color: SEABED, roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.set(0, -3.3, SEA_Z);
     W.scene.add(floor);
     // the open ocean beyond, out to the horizon
     var farTex = nt.clone(); farTex.needsUpdate = true; farTex.repeat.set(200, 200);
     var far = new THREE.Mesh(new THREE.RingGeometry(540, 2800, 96, 1),
       new THREE.MeshPhysicalMaterial({ color: deep, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.08, normalMap: farTex, normalScale: new THREE.Vector2(0.3, 0.3) }));
-    far.rotation.x = -Math.PI / 2; far.position.set(0, -0.2, -250);
+    far.rotation.x = -Math.PI / 2; far.position.set(0, -0.2, SEA_Z);
     W.scene.add(far);
+  }
+
+  /* height of the sea surface at a point, so floating things ride the waves */
+  function waveY(x, z, t, amp) {
+    return (Math.sin(x * 0.06 + t * 1.1) + Math.cos(z * 0.08 + t * 0.9)) * 0.5 * amp
+      + Math.sin((x + z) * 0.15 + t * 2) * 0.06 + Math.sin(x * 0.23 - z * 0.17 + t * 2.6) * 0.04;
   }
 
   function updateWater(t, wind) {
     var p = W.water.geometry.attributes.position, a = p.array, amp = 0.16 + wind * 0.32;
     for (var i = 0, j = 0; i < p.count; i++, j += 3) {
-      var x = W.waterBase[i * 2], z = W.waterBase[i * 2 + 1];
-      a[j + 1] = (Math.sin(x * 0.06 + t * 1.1) + Math.cos(z * 0.08 + t * 0.9)) * 0.5 * amp
-        + Math.sin((x + z) * 0.15 + t * 2) * 0.06 + Math.sin(x * 0.23 - z * 0.17 + t * 2.6) * 0.04;
+      a[j + 1] = waveY(W.waterBase[i * 2], W.waterBase[i * 2 + 1], t, amp);
     }
     p.needsUpdate = true;
     W.water.geometry.computeVertexNormals();
@@ -190,7 +203,7 @@
     var geo = new THREE.PlaneGeometry(R2 * 2, R2 * 2, seg, seg);
     geo.rotateX(-Math.PI / 2);
     var p = geo.attributes.position, n = p.count, col = new Float32Array(n * 3);
-    var sandHex = d.style === 'desert' ? 0xcfa264 : 0xdcc493;
+    var sandHex = d.style === 'desert' ? 0xcfa264 : d.style === 'volcano' ? 0x6e655d : 0xdcc493;
     var dry = lin(sandHex), wet = lin(sandHex).multiplyScalar(0.62), sea = lin(0x2f6f7a), deepSea = SEABED;
     var grassA = d.grass ? lin(d.grass) : null, grassB = d.grass ? lin(d.grass).lerp(lin(0x2f5a1e), 0.6) : null, dirt = lin(0x9a8158);
     var desert = d.style === 'desert', c = new THREE.Color(), gc = new THREE.Color();
@@ -319,7 +332,10 @@
       dir: dir, perp: perp, heading: heading,
       ferryPos: world(d.r + 5, 3.1),
       captainPos: world(d.r + 5.8, 0.5, 1.25),
-      alongMin: d.r - 3, alongMax: d.r + 7
+      alongMin: d.r - 3, alongMax: d.r + 7,
+      // where your dolphin waits, in the water beside the pier, and where you call it from
+      dolphinPos: world(d.r + 3.5, -2.9, 0),
+      dolphinCall: world(d.r + 3.5, -0.6, 1.25)
     };
 
     function polar(angle, dist) { return local(Math.cos(angle) * dist, Math.sin(angle) * dist); }
@@ -442,6 +458,21 @@
         });
         [0.8, -0.8].forEach(function (a) { rock(a, d.r - 0.5, 0.7 + Math.random() * 0.5); });
         flowers(10, 6, d.r * 0.68);
+      } else if (d.style === 'coastal') {
+        buildCoastal(d, g, isl, polar, local, gy);
+        [1.9, 2.25, -1.9, -2.5].forEach(function (a, i) { palm(a, d.r - 3.5 - (i % 2)); });
+        [0.5, 3.6].forEach(function (a) { rock(a, d.r - 0.5, 0.6 + Math.random() * 0.5); });
+        flowers(10, 6, d.r * 0.62);
+      } else if (d.style === 'grove') {
+        buildGrove(d, g, isl, polar, gy);
+        [0.8, -0.8].forEach(function (a) { rock(a, d.r - 0.5, 0.6 + Math.random() * 0.5); });
+        flowers(22, 5.5, d.r * 0.7);
+      } else if (d.style === 'volcano') {
+        buildVolcano(d, g, isl, polar, gy, heading);
+        [1.4, 2.1, -1.3, -2.1].forEach(function (a, i) { palm(a, d.r - 3.5 - (i % 2)); });
+        // dark basalt boulders (heavy) around the shore
+        [0.8, -0.8, 2.5, -2.6, 0.3].forEach(function (a) { rock(a, d.r - 0.5, 0.8 + Math.random() * 0.6); });
+        flowers(6, 6, d.r * 0.6);
       } else {
         [1.4, 2.0, 2.6, 3.3, 3.9, 4.6, -1.2, -1.9].forEach(function (a, i) { palm(a, d.r - 3.5 - (i % 3)); });
         [0.8, -0.8, 2.3, 4.1].forEach(function (a) { rock(a, d.r - 0.5, 0.6 + Math.random() * 0.6); });
@@ -488,6 +519,206 @@
     avoidObstacles();
     buildGrass(isl, d, g, grassAvoid);
     return isl;
+  }
+
+  /* ---------- Heavy & Light Volcano ---------- */
+  function smokeSprite(color) {
+    var mat = new THREE.SpriteMaterial({ map: M.tex.cloud(), color: color, transparent: true, opacity: 0, depthWrite: false });
+    return new THREE.Sprite(mat);
+  }
+
+  function buildVolcano(d, g, isl, polar, gy, heading) {
+    var BASALT = 0x3d3733;
+    var vl = polar(Math.PI, d.r - 5.5), vg = new THREE.Group();
+    vg.position.set(vl.x, 0.4, vl.z); g.add(vg);
+
+    // the cone, with a crater on top; bumpy so it looks like real rock
+    var prof = [[7.2, 0], [6.2, 1.5], [4.6, 4.5], [3.2, 7.5], [2.3, 10], [2.0, 10.6], [1.6, 10.1], [0.01, 9.6]];
+    var cone = new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 64);
+    var cp = cone.attributes.position, cc = new Float32Array(cp.count * 3), top = lin(0x5a4a42), bot = lin(BASALT), green = lin(d.grass), c = new THREE.Color();
+    for (var i = 0; i < cp.count; i++) {
+      var x = cp.getX(i), y = cp.getY(i), z = cp.getZ(i), r = Math.hypot(x, z);
+      if (r > 0.05) {
+        var k = 1 + (M.fbm(x * 0.35, y * 0.3, z * 0.35, 4) - 0.5) * 0.35;
+        cp.setX(i, x * k); cp.setZ(i, z * k);
+      }
+      c.copy(bot).lerp(top, THREE.MathUtils.clamp(y / 10, 0, 1));
+      if (y < 2.2) c.lerp(green, (1 - y / 2.2) * 0.55 * M.fbm(x * 0.6, 2.2, z * 0.6, 3));   // moss at the foot
+      cc[i * 3] = c.r; cc[i * 3 + 1] = c.g; cc[i * 3 + 2] = c.b;
+    }
+    cone.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+    cone.computeVertexNormals();
+    var coneMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, bumpMap: M.tex.lumps(), bumpScale: 0.08 });
+    var coneMesh = new THREE.Mesh(cone, coneMat); coneMesh.castShadow = coneMesh.receiveShadow = true; vg.add(coneMesh);
+    isl.obstacles.push({ x: d.x + vl.x, z: d.z + vl.z, r: 7.4 });
+
+    // glowing lava in the crater and two thin streams down the sides
+    var lavaMat = new THREE.MeshStandardMaterial({ color: lin(0xff6a1a), emissive: lin(0xff4500), emissiveIntensity: 1.2, roughness: 0.4 });
+    var pool = new THREE.Mesh(new THREE.CircleGeometry(1.55, 32), lavaMat);
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 10.0; vg.add(pool);
+    var coneR = function (y) {
+      for (var j = 0; j < 5; j++) if (y <= prof[j + 1][1]) return prof[j][0] + (prof[j + 1][0] - prof[j][0]) * (y - prof[j][1]) / (prof[j + 1][1] - prof[j][1]);
+      return 2.0;
+    };
+    // streams on the sides, flowing away from the pavilion
+    var toward = Math.atan2(-vl.z, -vl.x);
+    [toward + Math.PI / 2 + 0.35, toward - Math.PI / 2 - 0.35].forEach(function (a0, s) {
+      var pts = [];
+      for (var y = 10.4; y >= 4.5; y -= 0.5) {
+        var a = a0 + Math.sin(y * 0.9 + s) * 0.08, rr = coneR(y) + 0.05;
+        pts.push(V(Math.cos(a) * rr, y, Math.sin(a) * rr));
+      }
+      vg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.16, 8, false), lavaMat));
+    });
+    var glow = new THREE.PointLight(0xff6a1a, 0, 26, 2); glow.position.set(0, 12, 0); vg.add(glow);
+    W.rumbles.push(V(d.x + vl.x, 1, d.z + vl.z));
+    W.lavas.push({ mat: lavaMat, light: glow, phase: Math.random() * 6 });
+
+    // smoke puffs rising from the crater
+    var crater = V(d.x + vl.x, 10.8, d.z + vl.z);
+    for (var p = 0; p < 12; p++) {
+      var sp = smokeSprite(0x9a948e); W.scene.add(sp);
+      W.smokes.push({ sprite: sp, base: crater, rise: 16, size: 3, grow: 7, speed: 0.06, phase: p / 12, drift: 4 });
+    }
+    // little steam vents in the grass, puffing gently
+    [[2.3, 12], [-1.95, 14.5]].forEach(function (o) {
+      var sl = polar(o[0], o[1]), base = V(d.x + sl.x, gy(sl), d.z + sl.z);
+      g.add(M.mesh(M.lumpy(0.45, 0.3, o[0] * 9), BASALT, sl.x, gy(sl), sl.z, { rough: 1 }));
+      for (var q = 0; q < 4; q++) {
+        var st = smokeSprite(0xf2f2f2); W.scene.add(st);
+        W.smokes.push({ sprite: st, base: base, rise: 3, size: 0.5, grow: 1.4, speed: 0.22, phase: q / 4, drift: 0.6 });
+      }
+    });
+
+    // a seesaw: a heavy basalt rock sinks, a light pumice stone rises
+    var sl2 = polar(-2.15, 9.5), sw = new THREE.Group();
+    sw.position.set(sl2.x, gy(sl2), sl2.z); sw.rotation.y = heading + 0.6; g.add(sw);
+    var WOOD = { tex: 'wood', rough: 0.75 };
+    sw.add(M.mesh(M.G.facet(0.05, 0.45, 0.7, 3), 0x6b4a2b, 0, 0.35, 0, Object.assign({ flatShading: true }, WOOD)));
+    var plank = new THREE.Group(); plank.position.y = 0.72; plank.rotation.z = -0.2; sw.add(plank);
+    plank.add(M.mesh(M.G.box(4.2, 0.12, 0.6), 0xa8774a, 0, 0, 0, WOOD));
+    var heavy = M.mesh(M.lumpy(0.55, 0.25, 3), 0x2b2623, 2.0, 0.55, 0, { rough: 0.95 }); plank.add(heavy);
+    var light = M.mesh(M.lumpy(0.32, 0.3, 17), 0xe8e2d4, -1.9, 0.33, 0, { rough: 1, bump: 'grain', bumpScale: 0.05 }); plank.add(light);
+    var lab = M.label('🪨 Heavy  ·  🪶 Light', { h: 0.55 }); lab.position.set(0, 2.3, 0); sw.add(lab);
+    isl.obstacles.push({ x: d.x + sl2.x, z: d.z + sl2.z, r: 1.6 });
+
+    // pumice so light it floats in the shallows
+    for (var f = 0; f < 9; f++) {
+      var fa = Math.PI + (f - 4) * 0.22, fr = d.r + 3 + (f % 3) * 1.4, fl = polar(fa, fr);
+      var pm = M.mesh(M.lumpy(0.18 + Math.random() * 0.15, 0.35, f * 7), 0xd9d2c3, d.x + fl.x, 0, d.z + fl.z, { rough: 1 });
+      pm.scale.y = 0.6; W.scene.add(pm);
+      W.bobbers.push({ obj: pm, phase: Math.random() * 6, y: -0.02 });
+    }
+  }
+
+  /* ---------- Ghunnah Grove ---------- */
+  function addBees(center, n, radius) {
+    for (var i = 0; i < n; i++) {
+      var b = M.bee(); W.scene.add(b);
+      W.bees.push({ obj: b, c: center, r: radius * (0.6 + Math.random() * 0.6), s: (0.8 + Math.random() * 0.9) * (i % 2 ? 1 : -1),
+        p: Math.random() * 6.3, h: (Math.random() - 0.5) * 0.8 });
+    }
+    W.hums.push(center);
+  }
+
+  function buildGrove(d, g, isl, polar, gy) {
+    var hives = [];
+    // a ring of big shady trees; two of them have a beehive hanging from a branch
+    [1.25, 2.0, 2.6, 3.15, 3.7, -2.6, -2.0, -1.25].forEach(function (a, i) {
+      var tl = polar(a, d.r - 4 - (i % 2) * 0.8), h = 3.8 + Math.random() * 1.2, tr = M.groveTree(h);
+      tr.position.set(tl.x, gy(tl) - 0.05, tl.z); tr.rotation.y = Math.random() * 6; g.add(tr);
+      isl.obstacles.push({ x: d.x + tl.x, z: d.z + tl.z, r: 0.75 });
+      if (i === 1 || i === 6) {
+        var hv = M.beehive(); hv.position.set(1.15, h * 0.55 + 0.15, -0.2); tr.add(hv); hives.push(hv);
+      }
+      // little red mushrooms at the foot of some trees
+      if (i % 3 === 0) {
+        for (var m = 0; m < 4; m++) {
+          var ma = Math.random() * 6.3, mx = tl.x + Math.cos(ma) * (0.9 + Math.random() * 0.5), mz = tl.z + Math.sin(ma) * (0.9 + Math.random() * 0.5), my = gy({ x: mx, z: mz });
+          var sc = 0.7 + Math.random() * 0.6;
+          var stem = M.mesh(M.G.cyl(0.035 * sc, 0.045 * sc, 0.16 * sc, 10), 0xf4f1ea, mx, my + 0.08 * sc, mz, { rough: 0.8 }); g.add(stem);
+          var cap = M.mesh(new THREE.SphereGeometry(0.11 * sc, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xd62828, mx, my + 0.15 * sc, mz, { rough: 0.5 });
+          cap.scale.y = 0.7; g.add(cap);
+        }
+      }
+    });
+    g.updateMatrixWorld(true);
+    hives.forEach(function (hv) {
+      var wp = new THREE.Vector3(); hv.getWorldPosition(wp); wp.y -= 0.35;
+      addBees(wp, 6, 1.4);
+    });
+    // wooden bee boxes with a jar of honey
+    [[2.45, 12.5], [2.8, 12.5]].forEach(function (o, k) {
+      var bl = polar(o[0], o[1]), bx = M.beeBox();
+      bx.position.set(bl.x, gy(bl), bl.z); bx.rotation.y = Math.atan2(-bl.x, -bl.z) + (k ? 0.2 : -0.2); g.add(bx);
+      isl.obstacles.push({ x: d.x + bl.x, z: d.z + bl.z, r: 0.8 });
+      addBees(V(d.x + bl.x, gy(bl) + 1.1, d.z + bl.z), 4, 1.1);
+    });
+  }
+
+  /* ---------- Mr. Baqara's Coastal Waqf House ---------- */
+  function buildCoastal(d, g, isl, polar, local, gy) {
+    var faceCentre = function (l) { return Math.atan2(-l.x, -l.z); };
+    // the captain's cottage, behind the pavilion, facing the middle of the island
+    var cl = local(-14.5, 0), house = M.cottage();
+    house.position.set(cl.x, gy(cl), cl.z); house.rotation.y = faceCentre(cl); g.add(house);
+    isl.obstacles.push({ x: d.x + cl.x, z: d.z + cl.z, r: 3.0 });
+    W.lamps.push({ mat: house.userData.windows, light: null });
+    // a lamp tower beside it, so he can always find his way home
+    var tl = local(-14.5, 4.4), tower = M.lampTower();
+    tower.position.set(tl.x, gy(tl), tl.z); g.add(tower);
+    isl.obstacles.push({ x: d.x + tl.x, z: d.z + tl.z, r: 1.1 });
+    var beam = new THREE.PointLight(0xffd166, 0, 30, 2); beam.position.set(tl.x, gy(tl) + 6.2, tl.z); g.add(beam);
+    W.lamps.push({ mat: tower.userData.lamp, light: beam });
+    // smoke from the chimney
+    g.updateMatrixWorld(true);
+    var chim = house.localToWorld(V(1.5, 4.8, -0.8));
+    for (var s = 0; s < 6; s++) {
+      var sp = smokeSprite(0xd8d4cf); W.scene.add(sp);
+      W.smokes.push({ sprite: sp, base: chim, rise: 6, size: 0.5, grow: 2.2, speed: 0.09, phase: s / 6, drift: 2 });
+    }
+    // hay and a water trough for the cow
+    var hl = local(-12, -5.2);
+    var hay = M.mesh(G_cyl(0.6, 0.6, 1.1), 0xe9c46a, hl.x, gy(hl) + 0.6, hl.z, { rough: 1, bump: 'grain', bumpScale: 0.06 });
+    hay.rotation.z = Math.PI / 2; hay.rotation.y = faceCentre(hl); g.add(hay);
+    var trl = local(-10.5, -6.6);
+    var trough = M.mesh(M.G.box(1.3, 0.45, 0.6), 0x8d6e4c, trl.x, gy(trl) + 0.25, trl.z, { tex: 'wood', rough: 0.8 });
+    trough.rotation.y = faceCentre(trl); g.add(trough);
+    var water = M.mesh(M.G.box(1.15, 0.05, 0.45), 0x3fa7c8, trl.x, gy(trl) + 0.45, trl.z, { rough: 0.05 });
+    water.rotation.y = trough.rotation.y; g.add(water);
+    isl.obstacles.push({ x: d.x + hl.x, z: d.z + hl.z, r: 0.9 }, { x: d.x + trl.x, z: d.z + trl.z, r: 0.8 });
+    // drying nets and a rowboat pulled up on the sand, with crates
+    var nl = polar(1.0, 16), rack = M.netRack();
+    rack.position.set(nl.x, gy(nl), nl.z); rack.rotation.y = faceCentre(nl); g.add(rack);
+    isl.obstacles.push({ x: d.x + nl.x, z: d.z + nl.z, r: 1.4 });
+    var bl = polar(-0.3, d.r + 0.2), boat = M.rowboat();
+    boat.position.set(bl.x, gy(bl) + 0.12, bl.z); boat.rotation.set(0, faceCentre(bl) + 1.2, 0.08); g.add(boat);
+    [[-0.12, d.r - 1.5], [-0.17, d.r - 1.9]].forEach(function (c, k) {
+      var cl2 = polar(c[0], c[1]);
+      var crate = M.mesh(M.G.box(0.6, 0.5, 0.6), 0xa8774a, cl2.x, gy(cl2) + 0.25, cl2.z, { tex: 'wood', rough: 0.8 });
+      crate.rotation.y = k * 0.5; g.add(crate);
+    });
+    // the captain's fishing spot on the beach
+    var fl = polar(-0.55, d.r - 1.2);
+    isl.spots.fish = V(d.x + fl.x, gy(fl), d.z + fl.z);
+    isl.spots.fishFacing = Math.atan2(fl.x, fl.z);   // looking out to sea
+  }
+  function G_cyl(rt, rb, h) { return M.G.cyl(rt, rb, h, 20); }
+
+  /* fireflies that come out at night on the islands */
+  function buildFireflies() {
+    var n = 36, pos = new Float32Array(n * 3);
+    W.ffSeed = [];
+    for (var i = 0; i < n; i++) W.ffSeed.push({ a: Math.random() * 6.3, r: 2 + Math.random() * 9, h: 0.6 + Math.random() * 2.2, s: 0.2 + Math.random() * 0.4, p: Math.random() * 6 });
+    var cv = document.createElement('canvas'); cv.width = cv.height = 32;
+    var cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,220,1)'); gr.addColorStop(0.3, 'rgba(220,255,120,0.8)'); gr.addColorStop(1, 'rgba(180,255,80,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
+    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    W.ffMat = new THREE.PointsMaterial({ size: 0.35, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+    W.fireflies = new THREE.Points(geo, W.ffMat);
+    W.fireflies.frustumCulled = false; W.fireflies.visible = false;
+    W.scene.add(W.fireflies);
   }
 
   /* ---------- clouds, rain, sea life ---------- */
@@ -614,6 +845,62 @@
     });
 
     W.spinners.forEach(function (s) { s.obj.rotation.z += dt * s.speed * (0.6 + cur.wind * 2.5); });
+
+    // volcano: lava pulses (brighter at night), smoke rises and drifts with the wind
+    W.lavas.forEach(function (l) {
+      var pulse = 0.8 + 0.2 * Math.sin(t * 1.3 + l.phase) + 0.08 * Math.sin(t * 4.7 + l.phase);
+      l.mat.emissiveIntensity = (0.9 + night * 1.6) * pulse;
+      l.light.intensity = (0.4 + night * 2.2) * pulse;
+    });
+    W.smokes.forEach(function (s) {
+      var u = (t * s.speed + s.phase) % 1, sp = s.sprite;
+      sp.position.set(s.base.x + u * s.drift * (0.4 + cur.wind * 1.6), s.base.y + u * s.rise, s.base.z + Math.sin(u * 3 + s.phase * 6) * 0.4);
+      sp.scale.setScalar(s.size + u * s.grow);
+      sp.material.opacity = Math.sin(u * Math.PI) * 0.55 * (1 - cur.rain * 0.4);
+      sp.material.color.setScalar(0.35 + 0.65 * Math.max(day, 0.15));
+    });
+    var amp = 0.16 + cur.wind * 0.32;
+    W.bobbers.forEach(function (b) {
+      var o = b.obj;
+      o.position.y = b.y + waveY(o.position.x, o.position.z, t, amp);
+      o.rotation.x = Math.sin(t * 1.1 + b.phase) * 0.15; o.rotation.z = Math.cos(t * 0.9 + b.phase) * 0.15;
+    });
+
+    // bees fly loops around their hives by day, and stay home at night or in the rain
+    var beesOut = day > 0.25 && cur.rain < 0.4;
+    W.bees.forEach(function (b) {
+      var o = b.obj; o.visible = beesOut;
+      if (!beesOut) return;
+      var a = t * b.s + b.p, wob = Math.sin(t * 3.1 + b.p) * 0.25;
+      o.position.set(b.c.x + Math.cos(a) * (b.r + wob), b.c.y + b.h + Math.sin(t * 2.3 + b.p) * 0.3, b.c.z + Math.sin(a) * (b.r + wob));
+      o.rotation.y = -a + (b.s > 0 ? 0 : Math.PI);
+      var fl = Math.sin(t * 60 + b.p) * 0.6;
+      o.userData.wl.rotation.z = fl; o.userData.wr.rotation.z = -fl;
+    });
+    // how close the player is to bees and to the volcano (for the sounds)
+    var near = function (list, range) {
+      var best = 0;
+      list.forEach(function (p) { best = Math.max(best, 1 - Math.hypot(focus.x - p.x, focus.z - p.z) / range); });
+      return best;
+    };
+    var beeNear = beesOut ? near(W.hums, 12) : 0, rumbleNear = near(W.rumbles, 40);
+
+    // fireflies at night, only when the player is on an island and it isn't raining
+    var onIsland = false;
+    Object.keys(W.islands).forEach(function (id) { var is = W.islands[id]; if (Math.hypot(focus.x - is.x, focus.z - is.z) < is.r) onIsland = true; });
+    var ffOn = night * (1 - cur.rain) * (1 - cur.fog * 0.6) * (onIsland ? 1 : 0);
+    W.fireflies.visible = ffOn > 0.05;
+    if (W.fireflies.visible) {
+      W.ffMat.opacity = ffOn;
+      var fa = W.fireflies.geometry.attributes.position;
+      W.ffSeed.forEach(function (f, i) {
+        var a = f.a + t * f.s * 0.3;
+        fa.setXYZ(i, focus.x + Math.cos(a) * f.r + Math.sin(t * 0.7 + f.p) * 0.6,
+          f.h + 0.4 + Math.sin(t * 1.3 + f.p) * 0.35,
+          focus.z + Math.sin(a) * f.r + Math.cos(t * 0.5 + f.p) * 0.6);
+      });
+      fa.needsUpdate = true;
+    }
     W.grassTime.value = t; W.grassWind.value = cur.wind;
     W.foams.forEach(function (f) {
       f.mat.opacity = 0.55 + 0.35 * Math.sin(t * 0.9 + f.phase);
@@ -667,7 +954,9 @@
       wind: cur.wind,
       rain: cur.rain,
       gulls: day > 0.3 && cur.rain < 0.5,
-      day: day
+      day: day,
+      bees: beeNear,
+      rumble: rumbleNear
     };
   };
 
