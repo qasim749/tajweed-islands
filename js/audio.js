@@ -287,6 +287,43 @@
     o.start(t); o.stop(t + 1.5);
   };
 
+  /* A firework: a soft boom, then a crackle of sparks */
+  A.firework = function () {
+    if (!A.ctx) return;
+    var c = A.ctx, t = c.currentTime + 0.05, pan = panner(Math.random() * 1.2 - 0.6);
+    var s = c.createBufferSource(); s.buffer = A.brown;
+    var f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180;
+    var g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    s.connect(f); f.connect(g); g.connect(pan); s.start(t, Math.random() * 2); s.stop(t + 1.2);
+    for (var i = 0; i < 14; i++) {
+      var tt = t + 0.25 + Math.random() * 0.9, n = c.createBufferSource(); n.buffer = A.white;
+      var hf = c.createBiquadFilter(); hf.type = 'highpass'; hf.frequency.value = 3000;
+      var ng = c.createGain(); ng.gain.setValueAtTime(0.04 * Math.random(), tt); ng.gain.exponentialRampToValueAtTime(0.0001, tt + 0.03);
+      n.connect(hf); hf.connect(ng); ng.connect(pan); n.start(tt, Math.random() * 3, 0.05);
+    }
+  };
+
+  /* A happy crowd: cheering voices and clapping */
+  A.cheer = function (secs) {
+    if (!A.ctx) return;
+    var c = A.ctx, t = c.currentTime + 0.05, dur = secs || 4, i;
+    // voices: bright "yaaay" vowels, each its own pitch
+    for (i = 0; i < 10; i++) {
+      var st = t + Math.random() * 0.6, f0 = 260 + Math.random() * 260, o = c.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, st); o.frequency.linearRampToValueAtTime(f0 * 1.35, st + 0.25); o.frequency.linearRampToValueAtTime(f0 * 1.1, st + 1.2);
+      var bf = c.createBiquadFilter(); bf.type = 'bandpass'; bf.frequency.value = 900 + Math.random() * 500; bf.Q.value = 2;
+      var g = c.createGain(); g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.025, st + 0.1); g.gain.exponentialRampToValueAtTime(0.0001, st + 1.3);
+      o.connect(bf); bf.connect(g); g.connect(panner(Math.random() * 1.6 - 0.8)); o.start(st); o.stop(st + 1.4);
+    }
+    // clapping
+    for (i = 0; i < dur * 22; i++) {
+      var ct = t + Math.random() * dur, n = c.createBufferSource(); n.buffer = A.white;
+      var cf = c.createBiquadFilter(); cf.type = 'bandpass'; cf.frequency.value = 1200 + Math.random() * 1500; cf.Q.value = 1;
+      var cg = c.createGain(); cg.gain.setValueAtTime(0.05 * (0.4 + Math.random() * 0.6), ct); cg.gain.exponentialRampToValueAtTime(0.0001, ct + 0.05);
+      n.connect(cf); cf.connect(cg); cg.connect(panner(Math.random() * 1.6 - 0.8)); n.start(ct, Math.random() * 3, 0.06);
+    }
+  };
+
   /* An animal voice: a pitch path [[time, Hz], …], softened by a filter, with an optional bleat wobble */
   function voice(t, type, path, dur, ftype, fhz, vol, wobble) {
     var c = A.ctx, o = c.createOscillator(); o.type = type;

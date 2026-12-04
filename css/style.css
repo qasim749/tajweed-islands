@@ -321,3 +321,23 @@ button { font-family: inherit; cursor: pointer; color: inherit; }
 .mpx-row.done { justify-content: center; color: #9ff0c0; }
 .mpx-bar { flex: 1; height: 8px; border-radius: 999px; background: rgba(255,255,255,.2); overflow: hidden; min-width: 60px; }
 .mpx-bar span { display: block; height: 100%; background: #57cc99; }
+
+/* ===== The series celebration: certificate and series choice ===== */
+.cert { border: 6px double #d4af37; border-radius: 18px; padding: 18px 16px; text-align: center;
+  background: radial-gradient(circle at 50% 0%, #fffdf5, #fff4d6); }
+.cert-top { font-size: 54px; }
+.cert-title { font-size: 28px; font-weight: 900; color: #9a6b00; letter-spacing: .5px; }
+.cert-ar { font-size: 30px; color: var(--green-d); margin: 4px 0; }
+.cert-line { color: var(--soft); font-weight: 700; margin-top: 6px; }
+.cert-name { font-size: 34px; font-weight: 900; color: var(--ink); border-bottom: 3px solid #d4af37; display: inline-block; padding: 0 18px 2px; margin: 4px 0; }
+.cert-badges { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0; }
+.cert-badge { background: #e7f8ee; color: #2a8f57; border-radius: 999px; padding: 3px 10px; font-weight: 800; font-size: 13px; }
+.cert-sign { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: 12px; font-weight: 800; flex-wrap: wrap; }
+.cert-sign span { display: flex; flex-direction: column; align-items: center; min-width: 110px; }
+.cert-sign small { color: var(--soft); font-weight: 700; border-top: 2px solid #c9bfa8; padding-top: 2px; margin-top: 2px; }
+.card.series { max-width: 220px; }
+.card.series b { display: block; font-size: 18px; }
+.card.series small { display: block; color: var(--soft); font-weight: 700; margin: 4px 0 8px; }
+.card.series.locked { opacity: .55; filter: grayscale(.6); }
+.series-tag { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 900; background: #e7f8ee; color: #2a8f57; }
+.series-tag.soon { background: #efe6d2; color: var(--soft); }

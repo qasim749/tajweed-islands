@@ -28,6 +28,9 @@ TI.Save = {
       hasDolphin: false,    // the dolphin he gives you after the Waqf House exam
       dolphinName: 'Lulu',
       afraTeased: false,    // Ms. Afra has hinted at her secret way of travelling
+      tajweedDone: false,   // finished the whole Tajweed series
+      partyPending: false,  // the celebration on Starter Island is waiting for you
+      series: null,         // the series chosen at the celebration ('islamic', …)
       difficulty: 'easy',   // 'easy' | 'hard' (hard: classmates and a 1-minute timer in exams)
       username: null,       // your unique multiplayer name
       netId: null,          // this player's id in multiplayer test mode

@@ -257,6 +257,47 @@
     });
   };
 
+  /* A certificate for finishing a series */
+  UI.certificate = function (name, seriesName) {
+    var islands = TI.Content.ORDER.filter(function (o) { return o.series === 'tajweed'; });
+    var date = new Date().toLocaleDateString(TI.lang || 'en', { year: 'numeric', month: 'long', day: 'numeric' });
+    return message([
+      el('div', { class: 'cert' },
+        el('div', { class: 'cert-top' }, '🏅'),
+        el('div', { class: 'cert-title' }, 'Certificate of Completion'),
+        el('div', { class: 'cert-ar quran' }, 'مَا شَاءَ ٱللَّهُ'),
+        el('div', { class: 'cert-line' }, 'This certifies that'),
+        el('div', { class: 'cert-name' }, name),
+        el('div', { class: 'cert-line' }, 'has completed the ', el('b', null, seriesName), ' of Tajweed Islands'),
+        el('div', { class: 'cert-badges' }, islands.map(function (o) { return el('span', { class: 'cert-badge' }, '✓ ' + o.name); })),
+        el('div', { class: 'cert-sign' },
+          el('span', null, '👩‍🏫 Ms. Afra', el('small', null, 'Teacher')),
+          el('span', null, date),
+          el('span', null, '⛴️ Mr. Baqara', el('small', null, 'Captain (retired)'))))
+    ], 'Alḥamdulillāh! →').then(function () { UI.closePanel(); });
+  };
+
+  /* Choose the next series. Only series that are ready can be picked; the others are coming soon. */
+  UI.seriesSelect = function (series) {
+    return new Promise(function (res) {
+      var choice = null;
+      var next = el('button', { class: 'btn big', disabled: true, onclick: function () { UI.closePanel(); res(choice); } }, 'Bismillah →');
+      var cards = el('div', { class: 'cards' });
+      series.forEach(function (s) {
+        var card = el('button', { class: 'card series' + (s.ready ? '' : ' locked'), onclick: function () {
+          if (!s.ready) { UI.toast('🔒 The ' + s.name + ' is coming soon, in shaa Allah! We are building the Islamic Series first.', 3500); return; }
+          choice = s;
+          Array.prototype.forEach.call(cards.children, function (x) { x.classList.remove('sel'); });
+          card.classList.add('sel'); next.disabled = false;
+        } }, el('span', { class: 'emoji' }, s.icon), el('b', null, s.name), el('small', null, s.desc),
+          s.ready ? el('span', { class: 'series-tag' }, '✨ Available now') : el('span', { class: 'series-tag soon' }, '🔒 Coming soon'));
+        cards.append(card);
+      });
+      UI.openPanel(el('div', { class: 'logo' }, '🎆'), el('h2', null, 'Which series do you want to go for next?'),
+        el('p', { class: 'sub' }, 'Choose your next adventure. More series are on the way!'), cards, el('div', { class: 'nav' }, next));
+    });
+  };
+
   UI.difficultySelect = function () {
     return new Promise(function (res) {
       var choice = null;
@@ -643,7 +684,8 @@
       el('div', { class: 'ticket' },
         el('div', { class: 't-top' }, '🎟️ ' + TI.t('ticketEarned')),
         el('div', { class: 't-route' }, fromName + ' → ' + toName),
-        el('div', { class: 't-row' }, el('span', null, 'Ferry: Captain Baqara 🐄'), el('span', { class: 'free' }, 'Price: FREE')))
+        el('div', { class: 't-row' }, el('span', null, TI.Save.data && TI.Save.data.hasDolphin
+          ? 'Ride: ' + (TI.Save.data.dolphinName || 'Lulu') + ' 🐬' : 'Ferry: Captain Baqara 🐄'), el('span', { class: 'free' }, 'Price: FREE')))
     ]).then(function () { UI.closePanel(); });
   };
 

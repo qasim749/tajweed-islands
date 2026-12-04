@@ -47,7 +47,15 @@
     beginGame();
   };
 
+  /* Older saves: Final Recitation Island was removed, and finishing the Waqf House now ends the Tajweed series */
+  function migrateSave() {
+    var d = S.data;
+    d.tickets = d.tickets.filter(function (id) { return id !== 'final'; });
+    if (d.completed.indexOf('waqf') >= 0 && !d.tajweedDone) { d.tajweedDone = true; d.partyPending = !d.series; }
+  }
+
   function beginGame() {
+    migrateSave();
     G.started = true;
     A.setEnabled(S.data.settings.sound);
     makePlayer();
@@ -58,6 +66,7 @@
     S.save();
     updateHud();
     if (!S.data.introDone) setTimeout(function () { runAction(intro); }, 700);
+    else if (S.data.partyPending && G.loc === 'starter') setTimeout(function () { runAction(celebrate); }, 700);
     TI.MP.start();
   }
 
@@ -161,6 +170,10 @@
     }
     rideDol.visible = retired;
     if (retired) parkDolphin(d);
+    // the party lights stay up on Starter Island once you've finished Tajweed; the guests go home when you leave
+    var st = W.islands.starter;
+    if (st && st.partyDeco) st.partyDeco.visible = !!(S.data && S.data.tajweedDone);
+    if (loc !== 'starter') endParty();
     afra.position.copy(isl.spots.afra);
     if (player) {
       player.position.copy(isl.spots.spawn);
@@ -248,6 +261,7 @@
     else cow.position.y = 1.0;
     if (pet) updatePet(dt);
     if (G.hearts.length) updateHearts(dt);
+    if (guests.length) updateGuests(dt);
     if (G.started) TI.MP.update(dt);
 
     hudT -= dt;
@@ -495,6 +509,7 @@
       { pos: afra.position, r: 2.8, label: TI.t('talk') + ': Ms. Afra', fn: talkAfra },
       { pos: cowPos, r: 4.0, label: '🐄 Pat the captain\'s cow', fn: patCow }
     ];
+    guests.forEach(function (gu) { list.push({ pos: gu.obj.position, r: 1.9, label: '🎉 Talk: ' + gu.name, fn: function () { guestTalk(gu); } }); });
     if (captain.parent === W.scene && !G.capWalk) list.push({ pos: captain.position, r: 2.6, label: TI.t('talk') + ': ' + (rod.visible ? 'Mr. Baqara 🎣' : 'Captain Baqara'), fn: talkCaptain });
     if (S.data.hasDolphin) list.push({ pos: W.islands[G.loc].dock.dolphinCall, r: 2.4, label: '🐬 Ride ' + dolphinName(), fn: startRide });
     if (G.loc === 'harbor') list.push({ pos: W.islands.harbor.spots.booth, r: 3.2, label: '🎟️ Ticket booth', fn: booth });
@@ -554,7 +569,7 @@
   async function talkCaptain() {
     face(captain, player);
     if (!S.data.introDone) { await intro(); return; }
-    if (S.data.hasDolphin) { await homeChat(); captainFishing(true); return; }
+    if (S.data.hasDolphin) { await homeChat(); if (G.loc === 'waqf') captainFishing(true); return; }
     if (rod.visible) await UI.say('captain', 'Oh! Assalamu alaikum! Ready to sail? Let me reel in my line…');
     var T = S.data.tickets, opts = [], acts = [];
     if (G.loc !== 'harbor') { opts.push('⛴️ Sail back to the Harbor'); acts.push(function () { return sailTo('harbor'); }); }
@@ -625,6 +640,111 @@
     await UI.fade(false);
   }
 
+  /* ================= THE TAJWEED SERIES CELEBRATION ================= */
+  var guests = [];
+  var GUEST_NAMES = ['Yusuf', 'Maryam', 'Bilal', 'Aisha', 'Zayd', 'Khadijah', 'Hamza', 'Fatimah', 'Ibrahim', 'Sumayyah', 'Umar', 'Ruqayyah', 'Idris', 'Hafsa', 'Salman', 'Asma'];
+  var GUEST_LINES = [
+    'MashaAllah, you did it! 🎉',
+    'Your ghunnah is the best I have ever heard! Mmmm!',
+    'Teach me qalqalah! Qad… qad… QAD!',
+    'Bārakallāhu fīk! May Allah bless you!',
+    'I am still on Madd Desert, stretching for 6 counts…',
+    'Which series will you choose next?',
+    'The fireworks bounce like qalqalah letters!',
+    'Let\'s keep learning together, in shaa Allah!',
+    'I saw you riding your dolphin. So cool!',
+    'Alḥamdulillāh! What a beautiful night!'
+  ];
+  var SKINS = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a21, 0xffdbac];
+  var ROBES = [0xe63946, 0x2a9d8f, 0xf4a261, 0x457b9d, 0x9b5de5, 0x06d6a0, 0xffd166, 0xef476f];
+
+  function startParty() {
+    var isl = W.islands.starter;
+    W.setParty(true, isl.partyCentre);
+    isl.partyDeco.visible = true;
+    if (guests.length) return;
+    // a happy crowd in a big circle in front of the pavilion, leaving a way in from the pier
+    for (var i = 0; i < GUEST_NAMES.length; i++) {
+      var girl = i % 2 === 1, a = 0.75 + (i / (GUEST_NAMES.length - 1)) * (Math.PI * 2 - 1.5), r = 4.2 + (i % 3) * 0.9;
+      var l = isl.local(7 + Math.cos(a) * r, Math.sin(a) * r);
+      var p = M.person(girl ? 'girl' : 'boy', { skin: SKINS[i % SKINS.length], robe: ROBES[(i * 3) % ROBES.length], hijab: girl ? ROBES[(i * 5 + 2) % ROBES.length] : null });
+      p.position.set(isl.x + l.x, 0, isl.z + l.z);
+      p.position.y = W.terrainY(isl, p.position.x, p.position.z);
+      W.scene.add(p);
+      var gu = { obj: p, name: GUEST_NAMES[i], phase: Math.random() * 6, hop: 0, base: p.position.y };
+      guests.push(gu);
+      isl.obstacles.push({ x: p.position.x, z: p.position.z, r: 0.45, party: true });
+    }
+    // Mr. Baqara put down his fishing rod and came too
+    if (captain.parent !== W.scene) W.scene.add(captain);
+    captainFishing(false); G.capWalk = null;
+    var cl = isl.local(9.5, -1.6);
+    captain.position.set(isl.x + cl.x, W.terrainY(isl, isl.x + cl.x, isl.z + cl.z), isl.z + cl.z);
+  }
+
+  function endParty() {
+    if (!guests.length && !W.party.on) return;
+    W.setParty(false);
+    guests.forEach(function (gu) { W.scene.remove(gu.obj); });
+    guests = [];
+    var st = W.islands.starter;
+    st.obstacles = st.obstacles.filter(function (o) { return !o.party; });
+  }
+
+  function updateGuests(dt) {
+    guests.forEach(function (gu) {
+      var p = gu.obj, a = p.userData.anim, t = G.t + gu.phase;
+      // jump for joy, wave both arms, and turn to look at you
+      var jump = Math.max(0, Math.sin(t * 5)) * (0.22 + (gu.hop > 0 ? 0.35 : 0));
+      if (gu.hop > 0) gu.hop -= dt;
+      p.position.y = gu.base + jump;
+      a.armL.rotation.z = -2.5 - Math.sin(t * 8) * 0.35;
+      a.armR.rotation.z = 2.5 + Math.sin(t * 8 + 1) * 0.35;
+      a.head.position.y = 1.22 + Math.sin(t * 5) * 0.01;
+      if (player) p.rotation.y = lerpAngle(p.rotation.y, Math.atan2(player.position.x - p.position.x, player.position.z - p.position.z), 1 - Math.exp(-dt * 3));
+    });
+  }
+
+  function guestTalk(gu) {
+    gu.hop = 1.2;
+    A.cheer(1.2);
+    UI.toast('🎉 ' + gu.name + ': "' + GUEST_LINES[Math.floor(Math.random() * GUEST_LINES.length)] + '"', 3500);
+  }
+
+  /* Finishing the last Tajweed island */
+  async function tajweedFinished() {
+    S.data.tajweedDone = true;
+    S.data.partyPending = true;
+    S.save();
+    await UI.say('afra', 'MashaAllah! That was the LAST island of the whole Tajweed series! 🎓 You have learned so much: the letters, the makharij, noon and meem, qalqalah, madd, leen, heavy and light letters, ghunnah, and now waqf.');
+    await UI.say('afra', 'Hmm… I just heard that something is happening on Starter Island, where your journey began. Ride ' + dolphinName() + ' there and have a look! 😊');
+  }
+
+  async function celebrate() {
+    startParty();
+    A.cheer(5);
+    UI.toast('🎆 SURPRISE! 🎆', 4000);
+    face(afra, player); face(captain, player);
+    await UI.say('afra', 'SURPRISE! 🎉 Everyone came to celebrate YOU! You have finished the whole Tajweed series, from the very first letters here on Starter Island to the stop signs at Mr. Baqara\'s house. MashaAllah!');
+    await UI.say('captain', 'I put down my fishing rod for this! My cow sends a big congratulations too. Mooo! 🐄');
+    A.moo(); A.cheer(3);
+    await UI.say('afra', 'The Prophet ﷺ said: "The one who recites the Quran skilfully will be with the noble and righteous angels." (Bukhari & Muslim) So keep reciting beautifully, every day!');
+    await UI.certificate(S.data.username || 'Student', 'Tajweed Series');
+    A.cheer(3);
+    await UI.say('narrator', '🎊 Everyone gathers around you: "What will you learn next? Which series do you want to go for?"');
+    var pick = await UI.seriesSelect(C.SERIES);
+    S.data.series = pick.id;
+    S.data.partyPending = false;
+    if (S.data.tickets.indexOf(pick.first) < 0) S.data.tickets.push(pick.first);
+    S.save();
+    A.cheer(4);
+    await UI.ticket('Tajweed Series 🎓', C.islandName(pick.first));
+    var ready = W.islands[pick.first] && W.islands[pick.first].built;
+    await UI.say('afra', 'The ' + pick.name + '! Bismillah! We will learn about wudu, the azan and iqamah, the prayer, Jummah, beautiful duas, and the stories of the Prophets. ' +
+      (ready ? 'Ride ' + dolphinName() + ' to ' + C.islandName(pick.first) + ' when you are ready!' : C.islandName(pick.first) + ' is still being built, and it will be ready in a future update, in shaa Allah. Until then, enjoy the party! 🎆'));
+    updateHud();
+  }
+
   /* First time at the Waqf House: the captain is home, and goes straight to fishing */
   async function captainComesHome() {
     var h = W.islands.waqf;
@@ -646,7 +766,8 @@
         return S.data.tickets.indexOf(o.id) >= 0 && S.data.completed.indexOf(o.id) < 0 && !(o.id === 'starter' && S.data.passedTest);
       });
       var msg;
-      if (!next) msg = 'MashaAllah, you have finished every island that is ready! New islands are coming in future updates, in shaa Allah.';
+      if (S.data.partyPending) msg = 'You finished the whole Tajweed series! Ride ' + dolphinName() + ' to Starter Island. I think something is happening there… 😊';
+      else if (!next) msg ='MashaAllah, you have finished every island that is ready! New islands are coming in future updates, in shaa Allah.';
       else if (W.islands[next.id] && W.islands[next.id].built) msg = (S.data.hasDolphin
         ? 'Ready to learn? Ride ' + dolphinName() + ' from the pier to ' + next.name + '. I will meet you there!'
         : 'Ready to learn? Ask Captain Baqara to sail us to ' + next.name + '.') + (S.data.passedTest || S.data.completed.length ? '' : ' Or, if you already know the basics, try the Harbor Test!');
@@ -701,6 +822,7 @@
       ? 'MashaAllah! Alhamdulillah, you got all ' + res.total + ' right.'
       : 'MashaAllah! You passed with ' + res.score + ' out of ' + res.total + '.') + ' Your score stays private, between you and Allah.');
     if (first && id === 'waqf' && !S.data.hasDolphin) await dolphinGift();
+    if (first && id === 'waqf' && !S.data.tajweedDone) await tajweedFinished();
     if (first && nextId) {
       if (W.islands[nextId] && W.islands[nextId].built) await UI.say('afra', S.data.hasDolphin
         ? 'Ride ' + dolphinName() + ' from the pier when you are ready to go to ' + nextName + '. I will meet you there!'
@@ -884,6 +1006,7 @@
 
   async function arrived(id) {
     if (id === 'waqf' && !S.data.captainHome) await captainComesHome();
+    if (id === 'starter' && S.data.partyPending) { await celebrate(); return; }
     var island = C.ISLANDS[id];
     if (!island || !island.welcome) return;
     var started = island.lessons.some(function (l) { return S.data.lessonsDone.indexOf(l.id) >= 0; });
@@ -899,7 +1022,7 @@
     $('hud-place').textContent = G.mode === 'ride' ? '🌊 At sea with ' + dolphinName() : '📍 ' + C.islandName(G.loc);
     var T = S.data.tickets;
     var next = C.ORDER.find(function (o) { return T.indexOf(o.id) >= 0 && S.data.completed.indexOf(o.id) < 0; });
-    $('hud-ticket').textContent = next ? '🎟️ Next: ' + next.name : (T.length ? '🎟️ ' + T.length + ' tickets' : '');
+    $('hud-ticket').textContent = S.data.partyPending ? '🎉 Next: Starter Island!' : next ? '🎟️ Next: ' + next.name : (T.length ? '🎟️ ' + T.length + ' tickets' : '');
   }
 
   function hookButtons() {

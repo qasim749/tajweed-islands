@@ -4,30 +4,37 @@
 (function () {
   var C = TI.Content = {};
 
-  /* The full journey, in unlock order */
+  /* The full journey, in unlock order. Islands come in series; finishing a series
+     ends with a celebration on Starter Island, where you choose the next series. */
   C.ORDER = [
-    { id: 'starter', name: 'Starter Island' },
-    { id: 'makharij', name: 'Makharij Isle' },
-    { id: 'noon', name: 'Noon Saakin Island' },
-    { id: 'meem', name: 'Meem Saakin Island' },
-    { id: 'qalqalah', name: 'Qalqalah Cliffs' },
-    { id: 'madd', name: 'Madd Desert' },
-    { id: 'leen', name: 'Leen Aclopips' },
-    { id: 'heavylight', name: 'Heavy & Light Volcano' },
-    { id: 'ghunnah', name: 'Ghunnah Grove' },
-    { id: 'waqf', name: 'Mr. Baqara\'s Coastal Waqf House' },
-    { id: 'final', name: 'Final Recitation Island' },
-    { id: 'wudu', name: 'Wudu Island' },
-    { id: 'azan', name: 'Azan Island' },
-    { id: 'iqamah', name: 'Iqamah Island' },
-    { id: 'prayer', name: 'Prayer Island' },
-    { id: 'jummah', name: 'Jummah Island' },
-    { id: 'dua', name: 'Dua Islands' },
-    { id: 'prophets', name: 'Prophet Islands' },
-    { id: 'fatiha', name: 'Surah Al-Fatiha Island' },
-    { id: 'nas', name: 'Surah An-Nas Island' },
-    { id: 'fil', name: 'Surah Al-Fil Island' },
-    { id: 'qalam', name: 'Surah Al-Qalam Island' }
+    { id: 'starter', name: 'Starter Island', series: 'tajweed' },
+    { id: 'makharij', name: 'Makharij Isle', series: 'tajweed' },
+    { id: 'noon', name: 'Noon Saakin Island', series: 'tajweed' },
+    { id: 'meem', name: 'Meem Saakin Island', series: 'tajweed' },
+    { id: 'qalqalah', name: 'Qalqalah Cliffs', series: 'tajweed' },
+    { id: 'madd', name: 'Madd Desert', series: 'tajweed' },
+    { id: 'leen', name: 'Leen Aclopips', series: 'tajweed' },
+    { id: 'heavylight', name: 'Heavy & Light Volcano', series: 'tajweed' },
+    { id: 'ghunnah', name: 'Ghunnah Grove', series: 'tajweed' },
+    { id: 'waqf', name: 'Mr. Baqara\'s Coastal Waqf House', series: 'tajweed' },
+    { id: 'wudu', name: 'Wudu Island', series: 'islamic' },
+    { id: 'azan', name: 'Azan Island', series: 'islamic' },
+    { id: 'iqamah', name: 'Iqamah Island', series: 'islamic' },
+    { id: 'prayer', name: 'Prayer Island', series: 'islamic' },
+    { id: 'jummah', name: 'Jummah Island', series: 'islamic' },
+    { id: 'dua', name: 'Dua Islands', series: 'islamic' },
+    { id: 'prophets', name: 'Prophet Islands', series: 'islamic' },
+    { id: 'fatiha', name: 'Surah Al-Fatiha Island', series: 'surahs' },
+    { id: 'nas', name: 'Surah An-Nas Island', series: 'surahs' },
+    { id: 'fil', name: 'Surah Al-Fil Island', series: 'surahs' },
+    { id: 'qalam', name: 'Surah Al-Qalam Island', series: 'surahs' }
+  ];
+
+  /* The series you can choose at the celebration after finishing Tajweed */
+  C.SERIES = [
+    { id: 'arabic', icon: '📚', name: 'Full Arabic Series', desc: 'Read, write and understand Arabic, step by step.', ready: false },
+    { id: 'islamic', icon: '🕌', name: 'Islamic Series', desc: 'Wudu, the azan, prayer, Jummah, duas and the stories of the Prophets.', ready: true, first: 'wudu' },
+    { id: 'culture', icon: '🌍', name: 'Culture Series', desc: 'Muslim history, inventors, cities and cultures around the world.', ready: false }
   ];
 
   /* Islands placed in the 3D world (the rest are beyond the horizon for now) */
@@ -61,9 +68,11 @@
     return o ? o.name : id;
   };
 
+  /* The next island in the same series (null at the end of a series) */
   C.nextIsland = function (id) {
     var i = C.ORDER.findIndex(function (o) { return o.id === id; });
-    return i >= 0 && i < C.ORDER.length - 1 ? C.ORDER[i + 1].id : null;
+    if (i < 0 || i >= C.ORDER.length - 1) return null;
+    return C.ORDER[i + 1].series === C.ORDER[i].series ? C.ORDER[i + 1].id : null;
   };
 
   /* Prayer times in the game's clock (minutes after midnight) */

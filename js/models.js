@@ -249,6 +249,8 @@
     else if (kind === 'boy') { robe = 0xf4f1ea; }
     else if (kind === 'afra') { robe = 0x264653; hijab = 0x2a9d8f; scale = 1.25; skin = 0xd8a477; }
     else if (kind === 'captain') { robe = 0x1d3557; scale = 1.3; skin = 0xb57a4c; }
+    if (opt.robe != null) robe = opt.robe;            // party guests wear their own colours
+    if (opt.hijab != null && hijab != null) hijab = opt.hijab;
 
     var legColor = kind === 'captain' ? 0xf1faee : robe;
     function leg(x) {

@@ -516,9 +516,142 @@
       var lab = M.label('🔒 ' + C.islandName(d.id), { h: 2.2 });
       lab.position.set(0, 11, 0); g.add(lab);
     }
+    if (d.id === 'starter') buildPartyLights(d, g, isl, local, gy);
     avoidObstacles();
     buildGrass(isl, d, g, grassAvoid);
     return isl;
+  }
+
+  /* ---------- the Tajweed Series celebration on Starter Island ---------- */
+  var PARTY_COLS = [0xff595e, 0xffca3a, 0x8ac926, 0x1982c4, 0x6a4c93, 0xff9f1c];
+  W.partyMats = [];
+  function buildPartyLights(d, g, isl, local, gy) {
+    var deco = new THREE.Group(); deco.visible = false; g.add(deco);
+    isl.partyDeco = deco;
+    PARTY_COLS.forEach(function (c) {
+      W.partyMats.push(new THREE.MeshStandardMaterial({ color: lin(c), emissive: lin(c), emissiveIntensity: 1.5, roughness: 0.3 }));
+    });
+    var centre = local(-1, 0), R = 9, N = 12, H = 3.6, poles = [];
+    for (var i = 0; i < N; i++) {
+      var a = i / N * Math.PI * 2, px = centre.x + Math.cos(a) * R, pz = centre.z + Math.sin(a) * R;
+      deco.add(M.mesh(M.G.cyl(0.06, 0.08, H, 10), 0x6b4a2b, px, gy({ x: px, z: pz }) + H / 2, pz, { tex: 'wood', rough: 0.8 }));
+      poles.push(V(px, gy({ x: px, z: pz }) + H, pz));
+    }
+    // strings of fairy lights sagging between the poles, with paper lanterns in the middle
+    var bulbGeo = new THREE.SphereGeometry(0.07, 10, 8), k = 0;
+    var cord = new THREE.LineBasicMaterial({ color: 0x333333 });
+    poles.forEach(function (p, i) {
+      var q = poles[(i + 1) % N], pts = [];
+      for (var s = 0; s <= 16; s++) {
+        var u = s / 16, pt = p.clone().lerp(q, u);
+        pt.y -= Math.sin(u * Math.PI) * 0.7;
+        pts.push(pt);
+        if (s > 0 && s < 16) {
+          var b = new THREE.Mesh(bulbGeo, W.partyMats[k++ % W.partyMats.length]);
+          b.position.copy(pt).add(V(0, -0.08, 0)); deco.add(b);
+        }
+      }
+      deco.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), cord));
+      var mid = pts[8], lan = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.45, 16), W.partyMats[i % W.partyMats.length]);
+      lan.position.copy(mid).add(V(0, -0.4, 0)); deco.add(lan);
+      deco.add(M.mesh(M.G.cyl(0.24, 0.24, 0.05, 16), 0x2e2620, mid.x, mid.y - 0.15, mid.z, { rough: 0.5 }));
+    });
+    // a big banner over the path from the pier
+    var banner = M.label('🎉 Tajweed Series Complete! MashaAllah! 🎉', { h: 1.0, bg: 'rgba(214,40,40,0.92)' });
+    var bl = local(d.r - 9, 0); banner.position.set(bl.x, 4.6, bl.z); deco.add(banner);
+    [-2.6, 2.6].forEach(function (s) {
+      var pl = local(d.r - 9, s);
+      deco.add(M.mesh(M.G.cyl(0.08, 0.1, 4.4, 10), 0xd62828, pl.x, gy(pl) + 2.2, pl.z, { rough: 0.6 }));
+    });
+    var glow = new THREE.PointLight(0xffd6a5, 0, 30, 2); glow.position.set(centre.x, 6, centre.z); deco.add(glow);
+    isl.partyGlow = glow;
+    isl.partyCentre = V(d.x + centre.x, 1, d.z + centre.z);
+  }
+
+  /* fireworks and confetti while the party is on */
+  var glowTex = null;
+  function getGlowTex() {
+    if (glowTex) return glowTex;
+    var cv = document.createElement('canvas'); cv.width = cv.height = 32;
+    var cx = cv.getContext('2d'), gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
+    return (glowTex = new THREE.CanvasTexture(cv));
+  }
+  W.party = { on: false, centre: null, fw: [], nextFw: 0, confetti: null };
+  W.setParty = function (on, centre) {
+    var P = W.party; P.on = on; P.centre = centre || P.centre;
+    if (on && !P.confetti) {
+      var n = 420, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
+      P.seed = [];
+      for (var i = 0; i < n; i++) {
+        P.seed.push({ a: Math.random() * 6.3, r: Math.random() * 10, y: Math.random() * 14, v: 1.2 + Math.random() * 1.8, p: Math.random() * 6 });
+        c.setHex(PARTY_COLS[i % PARTY_COLS.length]); col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+      }
+      var geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      P.confetti = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.16, vertexColors: true }));
+      P.confetti.frustumCulled = false;
+      W.scene.add(P.confetti);
+    }
+    if (P.confetti) P.confetti.visible = on;
+    if (!on) { P.fw.forEach(function (f) { W.scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); }); P.fw = []; }
+  };
+
+  function launchFirework() {
+    var P = W.party, n = 80, pos = new Float32Array(n * 3);
+    var col = PARTY_COLS[Math.floor(Math.random() * PARTY_COLS.length)];
+    var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    var mat = new THREE.PointsMaterial({ size: 0.9, map: getGlowTex(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    var pts = new THREE.Points(geo, mat); pts.frustumCulled = false; W.scene.add(pts);
+    var start = P.centre.clone().add(V((Math.random() - 0.5) * 16, 0, (Math.random() - 0.5) * 16));
+    var vel = [];
+    for (var i = 0; i < n; i++) {
+      var th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), sp = 5 + Math.random() * 2.5;
+      vel.push(V(Math.sin(ph) * Math.cos(th) * sp, Math.cos(ph) * sp, Math.sin(ph) * Math.sin(th) * sp));
+    }
+    P.fw.push({ pts: pts, t: 0, start: start, top: 16 + Math.random() * 10, vel: vel, burst: false });
+  }
+
+  function updateParty(dt, t, night) {
+    var P = W.party;
+    W.partyMats.forEach(function (m, i) { m.emissiveIntensity = (0.9 + night * 1.6) * (0.55 + 0.45 * Math.sin(t * 3 + i * 1.3)); });
+    var st = W.islands && W.islands.starter;
+    if (st && st.partyGlow) st.partyGlow.intensity = st.partyDeco.visible ? 0.4 + night * 1.8 : 0;
+    if (!P.on) return;
+    // fireworks: a rocket rises, then bursts into a ball of sparks that falls and fades
+    P.nextFw -= dt;
+    if (P.nextFw <= 0 && P.fw.length < 6) { launchFirework(); P.nextFw = 0.7 + Math.random() * 1.1; }
+    P.fw = P.fw.filter(function (f) {
+      f.t += dt;
+      var a = f.pts.geometry.attributes.position, up = 0.9;
+      if (f.t < up) {
+        var y = f.start.y + (f.top - f.start.y) * (f.t / up);
+        for (var i = 0; i < a.count; i++) a.setXYZ(i, f.start.x, y, f.start.z);
+        f.pts.material.size = 0.5;
+      } else {
+        if (!f.burst) { f.burst = true; if (TI.Audio.firework) TI.Audio.firework(); }
+        var b = f.t - up, drop = 2.5 * b * b;
+        for (var j = 0; j < a.count; j++) {
+          var v = f.vel[j], k = 1 - Math.exp(-b * 1.6);
+          a.setXYZ(j, f.start.x + v.x * k * 1.6, f.top + v.y * k * 1.6 - drop, f.start.z + v.z * k * 1.6);
+        }
+        f.pts.material.size = 0.9;
+        f.pts.material.opacity = Math.max(0, 1 - b / 1.8);
+      }
+      a.needsUpdate = true;
+      if (f.t > up + 1.8) { W.scene.remove(f.pts); f.pts.geometry.dispose(); f.pts.material.dispose(); return false; }
+      return true;
+    });
+    // confetti drifting down around the party
+    if (P.confetti) {
+      var ca = P.confetti.geometry.attributes.position, c0 = P.centre;
+      P.seed.forEach(function (s, i) {
+        s.y -= s.v * dt; if (s.y < 0.2) s.y = 13 + Math.random() * 3;
+        ca.setXYZ(i, c0.x + Math.cos(s.a) * s.r + Math.sin(t * 1.5 + s.p) * 0.4, s.y, c0.z + Math.sin(s.a) * s.r + Math.cos(t * 1.2 + s.p) * 0.4);
+      });
+      ca.needsUpdate = true;
+    }
   }
 
   /* ---------- Heavy & Light Volcano ---------- */
@@ -865,6 +998,8 @@
       o.position.y = b.y + waveY(o.position.x, o.position.z, t, amp);
       o.rotation.x = Math.sin(t * 1.1 + b.phase) * 0.15; o.rotation.z = Math.cos(t * 0.9 + b.phase) * 0.15;
     });
+
+    updateParty(dt, t, night);
 
     // bees fly loops around their hives by day, and stay home at night or in the rain
     var beesOut = day > 0.25 && cur.rain < 0.4;

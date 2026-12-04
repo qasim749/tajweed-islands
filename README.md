@@ -137,7 +137,15 @@ The keys in `firebase-config.js` are safe to publish. The security rules decide 
 
 ## Story notes (for future islands)
 - **Ms. Afra's secret:** after you get the dolphin, Ms. Afra is somehow already waiting on every island. The first time you land by dolphin, she teases: "That is a secret! I will tell you later."
-- **The reveal comes 2 islands later**, on **Wudu Island** (Waqf House → Final Recitation Island → Wudu Island). There she explains she travels through a **secret tunnel system** under the islands. Don't reveal it earlier.
+- **The reveal comes 2 islands later**, on **Azan Island** (Waqf House → Wudu Island → Azan Island). There she explains she travels through a **secret tunnel system** under the islands. Don't reveal it earlier.
+
+## The Tajweed Series celebration
+- Mr. Baqara's Coastal Waqf House is now the **last island of the Tajweed series** (Final Recitation Island was removed). After its exam and the dolphin gift, Ms. Afra says something is happening on Starter Island, and the HUD shows "🎉 Next: Starter Island!"
+- **On Starter Island:** strings of twinkling fairy lights and paper lanterns around the pavilion, a "Tajweed Series Complete!" banner, **fireworks** (with booms and crackles), falling **confetti**, and a cheering, clapping **crowd** of 16 friends who jump, wave and turn to look at you. Mr. Baqara puts down his fishing rod and comes too. Talk to the guests for a congratulation.
+- You receive a **certificate** with your username, the date and every Tajweed island, signed by Ms. Afra and Mr. Baqara.
+- Everyone asks **which series you want to go for next**: 📚 Full Arabic, 🕌 **Islamic** or 🌍 Culture. The Islamic series is available now, and the other two say "coming soon". Choosing it gives you a ticket to **Wudu Island**.
+- **The Islamic series:** Wudu, Azan, Iqamah, Prayer, Jummah, Dua Islands, Prophet Islands. The Surah islands are kept for a later series.
+- The lights stay up on Starter Island afterwards, and the guests go home when you leave. Saves that had already finished the Waqf House get the celebration too.
 
 ### Tiny details
 - **Fireflies** come out at night on the islands, but not in the rain
