@@ -28,6 +28,7 @@ TI.Save = {
       hasDolphin: false,    // the dolphin he gives you after the Waqf House exam
       dolphinName: 'Lulu',
       afraTeased: false,    // Ms. Afra has hinted at her secret way of travelling
+      memories: [],         // your journey, for the flashbacks on Final Shoutout: { key, icon, text, loc, day, t }
       tajweedDone: false,   // finished the whole Tajweed series
       partyPending: false,  // the celebration on Starter Island is waiting for you
       series: null,         // the series chosen at the celebration ('islamic', …)

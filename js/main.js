@@ -47,11 +47,43 @@
     beginGame();
   };
 
+  /* ================= JOURNEY MEMORIES =================
+     Big moments are saved once each (by key), so the flashbacks on Final Shoutout can replay your own story.
+     They also appear in your notebook under "My Journey". */
+  function remember(key, icon, text) {
+    var d = S.data;
+    if (!d || !G.started) return;
+    if (!d.memories) d.memories = [];
+    if (d.memories.some(function (m) { return m.key === key; })) return;
+    d.memories.push({ key: key, icon: icon, text: text, loc: G.loc, day: Math.floor(d.gameMinutes / 1440) + 1, t: Date.now() });
+    S.save();
+  }
+  G.remember = remember;
+
+  /* Arriving somewhere for the first time */
+  function firstVisit(id) {
+    if (S.data.visited.indexOf(id) >= 0) return;
+    S.data.visited.push(id);
+    if (id !== 'harbor') remember('visit-' + id, '🏝️', 'You set foot on ' + C.islandName(id) + ' for the first time.');
+  }
+
   /* Older saves: Final Recitation Island was removed, and finishing the Waqf House now ends the Tajweed series */
   function migrateSave() {
     var d = S.data;
     d.tickets = d.tickets.filter(function (id) { return id !== 'final'; });
     if (d.completed.indexOf('waqf') >= 0 && !d.tajweedDone) { d.tajweedDone = true; d.partyPending = !d.series; }
+    // saves from before memories existed: rebuild the big moments we know about (without a day)
+    if (!d.memories) d.memories = [];
+    if (!d.memories.length && d.introDone) {
+      var add = function (key, icon, text, loc) { d.memories.push({ key: key, icon: icon, text: text, loc: loc, day: null, t: 0 }); };
+      add('start', '⛴️', 'You met Captain Baqara, his cow and Ms. Afra at the Harbor.', 'harbor');
+      if (d.passedTest) add('harbor-test', '📝', 'You passed the Harbor Test and skipped straight to Makharij Isle.', 'harbor');
+      d.completed.forEach(function (id) { add('pass-' + id, '🎟️', 'You passed the ' + C.islandName(id) + ' exam.', id); });
+      if (d.captainHome) add('captain-home', '🏠', 'Captain Baqara came home to his Coastal Waqf House and went fishing.', 'waqf');
+      if (d.hasDolphin) add('dolphin', '🐬', 'Mr. Baqara gave you your very own dolphin, ' + (d.dolphinName || 'Lulu') + '.', 'waqf');
+      if (d.tajweedDone) add('tajweed-done', '🎓', 'You finished the whole Tajweed series!', 'waqf');
+      if (d.series) add('series-' + d.series, '🎆', 'Everyone celebrated on Starter Island, and you chose the Islamic Series.', 'starter');
+    }
   }
 
   function beginGame() {
@@ -80,7 +112,7 @@
     await UI.fade(true);
     G.ride = null; G.mode = 'walk';
     placeAt(id);
-    if (S.data.visited.indexOf(id) < 0) S.data.visited.push(id);
+    firstVisit(id);
     S.save(); snapCamera();
     await UI.fade(false);
   };
@@ -282,6 +314,7 @@
   }
 
   function onPrayer(p) {
+    remember('first-azan', '🕌', 'You heard the azan for ' + p.name + ' ring out across the islands.');
     UI.toast('🕌 It is time for ' + p.name + '. The azan is being called.', 6000);
     A.azan();
   }
@@ -397,6 +430,7 @@
     UI.prompt(null);
     rideCamera(10);
     await UI.fade(false);
+    remember('first-ride', '🌊', 'You rode ' + dolphinName() + ' out across the open sea for the first time.');
     UI.toast('🐬 ' + dolphinName() + ': ' + (I.isTouch ? 'use the joystick to swim, ✋ to splash-jump!' : 'WASD to swim, Shift to go fast, E to splash-jump!'), 5000);
   }
 
@@ -485,7 +519,7 @@
     G.ride = null;
     G.mode = 'walk';
     placeAt(id);   // puts you (and your pet) back on your feet, and parks your dolphin
-    if (S.data.visited.indexOf(id) < 0) S.data.visited.push(id);
+    firstVisit(id);
     S.save();
     snapCamera();
     await UI.fade(false);
@@ -496,6 +530,7 @@
       await UI.choose('afra', 'Hm? How did I get here before you, without the ferry?', ['Yes! How did you?']);
       await UI.say('afra', '🤫 That is a secret! I will tell you later, in shaa Allah. Now, where were we?');
       S.data.afraTeased = true;
+      remember('afra-secret', '🤫', 'Ms. Afra somehow got to ' + C.islandName(id) + ' before you, without the ferry. She said it was a secret!');
       S.save();
     }
     await arrived(id);
@@ -546,6 +581,7 @@
     var c = await UI.choose('afra', 'Do you already know the basics: the letters, harakat, sukoon, shaddah and leen letters?',
       ['I know them. Let me take the Harbor Test!', 'Not yet. Let\'s start at Starter Island.']);
     S.data.introDone = true;
+    remember('start', '⛴️', 'You met Captain Baqara, his cow and Ms. Afra at the Harbor. Your journey began!');
     if (S.data.tickets.indexOf('starter') < 0) S.data.tickets.push('starter');
     S.save();
     if (c === 0) await harborTest();
@@ -557,6 +593,7 @@
     var res = await UI.runQuiz(C.harborTest, { title: '📝 Harbor Test', review: false });
     if (res.correct >= 4) {
       S.data.passedTest = true;
+      remember('harbor-test', '📝', 'You passed the Harbor Test with ' + res.correct + ' out of 5 and skipped straight to Makharij Isle.');
       if (S.data.tickets.indexOf('makharij') < 0) S.data.tickets.push('makharij');
       S.save();
       await UI.ticket('The Harbor', 'Makharij Isle');
@@ -628,6 +665,7 @@
     var n = await UI.choose('captain', 'What will you call her?', ['🐚 Lulu (pearl)', '🌟 Nur (light)', '🌊 Bahr (sea)', '💙 Zarqa (blue)']);
     S.data.dolphinName = names[n] || 'Lulu';
     S.data.hasDolphin = true;
+    remember('dolphin', '🐬', 'Mr. Baqara gave you your very own dolphin, and you named her ' + S.data.dolphinName + '.');
     S.save();
     await UI.say('captain', dolphinName() + '! A beautiful name. Ride her from the pier of any island, to anywhere you have a ticket for.');
     await UI.say('captain', 'And whenever you miss me, I will be right here, fishing on my beach. Come and visit!');
@@ -716,6 +754,7 @@
     S.data.tajweedDone = true;
     S.data.partyPending = true;
     S.save();
+    remember('tajweed-done', '🎓', 'You finished the whole Tajweed series, from the letters to the stop signs!');
     await UI.say('afra', 'MashaAllah! That was the LAST island of the whole Tajweed series! 🎓 You have learned so much: the letters, the makharij, noon and meem, qalqalah, madd, leen, heavy and light letters, ghunnah, and now waqf.');
     await UI.say('afra', 'Hmm… I just heard that something is happening on Starter Island, where your journey began. Ride ' + dolphinName() + ' there and have a look! 😊');
   }
@@ -734,6 +773,7 @@
     await UI.say('narrator', '🎊 Everyone gathers around you: "What will you learn next? Which series do you want to go for?"');
     var pick = await UI.seriesSelect(C.SERIES);
     S.data.series = pick.id;
+    remember('series-' + pick.id, '🎆', 'Everyone celebrated you on Starter Island with fireworks, and you chose the ' + pick.name + '.');
     S.data.partyPending = false;
     if (S.data.tickets.indexOf(pick.first) < 0) S.data.tickets.push(pick.first);
     S.save();
@@ -754,6 +794,7 @@
     await UI.say('captain', 'And you know what a sailor does when he gets home? He goes FISHING! 🎣 Ms. Afra will teach you here. If you need me, I will be on the beach.');
     S.data.captainHome = true;
     S.save();
+    remember('captain-home', '🏠', 'Captain Baqara came home to his Coastal Waqf House and went straight to fishing.');
     walkCaptain([h.world(h.r - 1.5, 0.5, 1.25), h.spots.fish]).then(function () { if (G.loc === 'waqf') captainFishing(true); });
   }
 
@@ -793,6 +834,7 @@
       var L = island.lessons.find(function (l) { return l.id === sel; });
       await UI.showLesson(L);
       if (S.data.lessonsDone.indexOf(L.id) < 0) {
+        remember('first-lesson', '📖', 'Your very first lesson with Ms. Afra: "' + L.title + '".');
         S.data.lessonsDone.push(L.id);
         S.data.notebook.push(L.id);
         S.save();
@@ -807,12 +849,17 @@
     TI.MP.examEvent('start', id, 0, island.challenge.length);
     var res = await UI.runQuiz(island.challenge, { title: '🎟️ ' + island.title + ' Exam', review: true, pass: 0.8,
       onProgress: function (i, total, finished) { TI.MP.examEvent(finished ? 'done' : 'progress', id, i, total); } });
+    var together = TI.MP.groupSize() > 1;
     if (!res.passed) {
+      remember('tried-' + id, '💪', 'The ' + island.title + ' exam was hard the first time, but you didn\'t give up.');
       await UI.say('afra', 'You scored ' + res.score + ' out of ' + res.total + '. You need ' + res.need + ' to pass. That\'s okay, every scholar studied many times! Read the lessons again, then come back and retake the exam whenever you are ready.');
       return;
     }
     var first = S.data.completed.indexOf(id) < 0;
     if (first) {
+      remember('pass-' + id, res.score === res.total ? '🌟' : '🎟️', 'You passed the ' + island.title + ' exam' +
+        (res.score === res.total ? ', with every answer right!' : res.fixed ? ', fixing your mistakes on the second try.' : '.') +
+        (S.data.difficulty === 'hard' ? ' (Hard mode 🔥)' : '') + (together ? ' You took it together with friends.' : ''));
       S.data.completed.push(id);
       if (nextId && S.data.tickets.indexOf(nextId) < 0) S.data.tickets.push(nextId);
       S.save();
@@ -839,6 +886,7 @@
   function patCow() { A.moo(); G.cowHop = 0.5; UI.toast('🐄 Mooo!'); }
   function patPet() {
     A.petSound(S.data.pet); G.petHop = 0.6; UI.toast('💕');
+    remember('pet-' + S.data.pet, '🐾', 'You gave your ' + TI.t(S.data.pet).toLowerCase() + ' a pat, and got lots of love back. 💕');
     // a few little hearts float up from your pet
     for (var i = 0; i < 3; i++) {
       var h = M.label(['💕', '💖', '💗'][i], { h: 0.35, bg: 'rgba(0,0,0,0)' });
@@ -873,7 +921,7 @@
 
   function openNotebook() {
     var lessons = S.data.notebook.map(C.findLesson).filter(Boolean);
-    return UI.notebook(lessons);
+    return UI.notebook(lessons, S.data.memories || []);
   }
 
   function openSettings() {
@@ -995,7 +1043,8 @@
     W.dolphins.forEach(function (dp) { dp.visible = false; });
     G.cut = null;
     placeAt(c.toId);
-    if (S.data.visited.indexOf(c.toId) < 0) S.data.visited.push(c.toId);
+    remember('first-ferry', '⛴️', 'Your first ride on Captain Baqara\'s cow ferry, with dolphins jumping alongside!');
+    firstVisit(c.toId);
     G.mode = 'walk';
     snapCamera();
     S.save();

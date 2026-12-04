@@ -139,6 +139,21 @@ The keys in `firebase-config.js` are safe to publish. The security rules decide 
 - **Ms. Afra's secret:** after you get the dolphin, Ms. Afra is somehow already waiting on every island. The first time you land by dolphin, she teases: "That is a secret! I will tell you later."
 - **The reveal comes 2 islands later**, on **Azan Island** (Waqf House → Wudu Island → Azan Island). There she explains she travels through a **secret tunnel system** under the islands. Don't reveal it earlier.
 
+## The ending: Final Shoutout (planned)
+The very last island. It unlocks after finishing the **Tajweed, Islamic and Full Arabic** series. The Culture series is a bonus and is not needed.
+1. **Arrival in a storm:** you ride your dolphin to Final Shoutout. As you get close, a storm breaks out: dark clouds, thunder, lightning, heavy rain and **tsunami waves** all around.
+2. **The dolphin flees** from the thunder, and you're left alone on the island. **You can't go back**: no dolphin, no ferry, and the island has no lessons.
+3. **The island:** no rocks, only **volcanoes everywhere**, smoking and glowing under the storm.
+4. **Ms. Afra** is there (she came through her secret tunnels) and tells you to take the final exam.
+5. **The final exam** mixes questions from **all of Tajweed, all of the Islamic series and all of Full Arabic**.
+6. **Flashbacks:** if you didn't get everything right, then when the first try ends your character has **flashbacks of everything you've done** on your journey: a dreamy montage of your own memories, like meeting Captain Baqara at the Harbor, your first ferry ride, the islands you finished, getting your dolphin, and the Tajweed party. Only after the flashbacks does the **second try** begin. The montage is built from your saved **journey memories** (see below).
+
+### Journey memories (already saved as you play)
+The game remembers the big moments of your journey, once each, with the island and the in-game day: meeting the captain, the Harbor Test, your first lesson, first ferry ride, first time on each island, every exam you pass (all right, fixed on the second try, in Hard mode or together with friends), the exams that were hard the first time, the first azan you hear, petting your pet, the captain coming home, getting your dolphin, your first ride, Ms. Afra's secret, finishing Tajweed and the celebration, your first friend, and playing together. You can read them in 📓 **Notebook → 📸 My Journey**. Saves from before this update get the big moments rebuilt from their progress.
+7. **If you still haven't passed,** the storm keeps raging. Ms. Afra encourages you, and you retake the missed questions until you pass.
+8. **When you pass, the storm passes:** the clouds open, the sun comes out, the sea goes calm… and the **credits roll**.
+9. **After the credits,** you wake up at the **Harbor** on a sunny day with your dolphin back, and can keep exploring and replaying everything.
+
 ## The Tajweed Series celebration
 - Mr. Baqara's Coastal Waqf House is now the **last island of the Tajweed series** (Final Recitation Island was removed). After its exam and the dolphin gift, Ms. Afra says something is happening on Starter Island, and the HUD shows "🎉 Next: Starter Island!"
 - **On Starter Island:** strings of twinkling fairy lights and paper lanterns around the pavilion, a "Tajweed Series Complete!" banner, **fireworks** (with booms and crackles), falling **confetti**, and a cheering, clapping **crowd** of 16 friends who jump, wave and turn to look at you. Mr. Baqara puts down his fishing rod and comes too. Talk to the guests for a congratulation.

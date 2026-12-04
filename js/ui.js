@@ -690,7 +690,7 @@
   };
 
   /* ---------- notebook & settings ---------- */
-  UI.notebook = function (lessons) {
+  UI.notebook = function (lessons, memories) {
     var list = lessons.length ? lessons.map(function (L) {
       return el('div', { class: 'nb-entry' }, el('h4', null, '📖 ' + L.title), el('div', { html: TI.colorize(L.note) }));
     }) : el('p', { class: 'sub' }, 'Your notebook is empty. Learn a lesson with Ms. Afra to add notes!');
@@ -699,7 +699,15 @@
         '<b class="c-red">Red</b>: hold it / stretch it, like <span class="quran c-red">نٓ</span> at the start of Surah Al-Qalam. ' +
         '<b class="c-blue">Blue</b>: a tricky word, so slow down and be careful. ' +
         '<span class="c-hl">Yellow</span>: look here, this is the part the question is about.' }));
-    return message([el('h2', null, '📓 ' + TI.t('notebook')), el('p', { class: 'sub' }, 'Only you can see this notebook.'), code, list], TI.t('close'))
+    // your journey so far, newest first
+    var journey = el('div', { class: 'nb-entry nb-journey' }, el('h4', null, '📸 My Journey'));
+    var mem = (memories || []).slice().reverse();
+    if (!mem.length) journey.append(el('div', { class: 'sub' }, 'Your adventures will be remembered here.'));
+    mem.forEach(function (m) {
+      journey.append(el('div', { class: 'mem' }, el('span', { class: 'mem-icon' }, m.icon),
+        el('span', null, m.text), m.day ? el('small', null, 'Day ' + m.day) : null));
+    });
+    return message([el('h2', null, '📓 ' + TI.t('notebook')), el('p', { class: 'sub' }, 'Only you can see this notebook.'), journey, code, list], TI.t('close'))
       .then(function () { UI.closePanel(); });
   };
 

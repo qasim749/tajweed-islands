@@ -71,6 +71,7 @@
     others().forEach(function (o) {
       now[o.uid] = true;
       if (!known[o.uid] && !firstRoomLoad) UI.toast('👋 ' + o.rec.name + ' joined your group!', 3500);
+      if (!known[o.uid] && G().remember) G().remember('first-group', '👥', 'You played together with ' + o.rec.name + ' for the first time.');
       known[o.uid] = o.rec.name;
     });
     // someone has only "left" once they've been missing twice in a row (not just a slow connection)
@@ -267,7 +268,9 @@
         D.set('friends/' + me.uid + '/' + found.uid, { name: found.name, t: t }),
         D.set('requests/' + found.uid + '/' + me.uid, { name: me.name, t: t }),
         D.remove('requests/' + me.uid + '/' + found.uid)
-      ]).then(function () { return { ok: true, msg: '✅ ' + found.name + ' was added! When they add you back, you can see each other online.' }; });
+      ]).then(function () {
+        if (G().remember) G().remember('first-friend', '🤝', 'You added your first friend, ' + found.name + '.');
+        return { ok: true, msg: '✅ ' + found.name + ' was added! When they add you back, you can see each other online.' }; });
     }).catch(function () { return { ok: false, msg: 'Could not reach the multiplayer server. Try again in a moment.' }; });
   };
   MP.removeFriend = function (f) { D.remove('friends/' + me.uid + '/' + f); };
